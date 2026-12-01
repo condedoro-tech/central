@@ -44,6 +44,11 @@ button.ronda{background:var(--accent);color:var(--paper)}
 button.alta{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
 button.gerar:disabled{opacity:.5;cursor:default}
 .estado{min-height:1.4em;font-size:.86rem;color:var(--mut);margin:2px 0 0}
+.toolbar{margin:8px 0 2px}
+.copybtn{appearance:none;background:transparent;border:1px solid var(--line);color:var(--mut);
+  border-radius:8px;padding:8px 13px;font:600 .82rem Inter,sans-serif;cursor:pointer}
+.copybtn:hover{color:var(--fg);border-color:var(--accent)}
+.copiado{font-size:.8rem;color:var(--ok);margin-left:10px}
 .vazio{color:var(--dim);font-size:.92rem;border:1px dashed var(--line);border-radius:10px;padding:22px 16px;text-align:center;margin-top:8px}
 .nota{color:var(--dim);font-size:.78rem;margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
 .pensando{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.9rem;margin:20px 0}
@@ -105,6 +110,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     </div>
   </div>
   <div class="estado" id="estado"></div>
+  <div class="toolbar" id="toolbar" hidden><button class="copybtn" id="btnCopiar" type="button">Copiar texto</button><span class="copiado" id="copiado"></span></div>
 
   <div id="saida"><div class="vazio">Escolha o modelo e gere a <b>ronda</b> (o que correr atrás por clube) ou o <b>em alta</b> (o que está esquentando agora).</div></div>
 
@@ -274,13 +280,53 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     document.getElementById("saida").innerHTML=h;
   }
 
+  // ---------- texto p/ copiar ----------
+  function blocoRonda(it, nome){
+    var L=["["+String(it.prioridade||"").toUpperCase()+"] "+nome+(it.titulo?" — "+scrub(it.titulo):"")];
+    if(it.porque)L.push("Por quê: "+scrub(it.porque));
+    if(it.apurar&&it.apurar.length){L.push("Correr atrás:");it.apurar.forEach(function(a){L.push("  - "+scrub(a))})}
+    if(it.titulos&&it.titulos.length){L.push("Títulos:");it.titulos.forEach(function(t){L.push("  - "+scrub(t))})}
+    if(it.formatos&&it.formatos.length){L.push("Formatos:");it.formatos.forEach(function(f){L.push("  - "+scrub(f))})}
+    var conc=(it.concorrencia||[]).map(function(c){var u=url(c.ref);return (c.veiculo||"")+": "+scrub(c.oque||"")+(okUrl(u)?" "+u:"")}).filter(function(x){return x.trim()!==":"});
+    if(conc.length){L.push("Concorrência:");conc.forEach(function(x){L.push("  - "+x)})}
+    var uu=url(it.uolRef);
+    L.push(it.uolDeu&&okUrl(uu)?"UOL já deu: "+uu:"UOL: não localizado — conferir");
+    L.push("");
+    return L;
+  }
+  function txtRonda(r, mod){
+    var L=["RONDA DO DIA — "+mod,""];
+    if(r.placar)L.push("Placar do dia: "+scrub(r.placar),"");
+    L.push("CORRER ATRÁS — POR CLUBE","");
+    (r.clubes||[]).forEach(function(c){L=L.concat(blocoRonda(c, c.clube||""))});
+    if(r.outros&&r.outros.length){L.push("OUTROS ASSUNTOS","");r.outros.forEach(function(o){L=L.concat(blocoRonda(o, o.tema||""))})}
+    return L.join("\n").trim();
+  }
+  function txtAlta(assuntos, porI, mod){
+    var L=["EM ALTA AGORA — "+mod,""];
+    assuntos.forEach(function(a,i){
+      var t=porI[i]||{}, b=a.sinais.busca, im=a.sinais.imprensa;
+      L.push("["+String(a.temperatura||"").toUpperCase()+"] "+a.entidade+(t.titulo?" — "+scrub(t.titulo):""));
+      if(t.por_que)L.push("Por quê: "+scrub(t.por_que));
+      L.push("Sinais: busca "+(b.presente?(b.volume||"sim"):"não")+" · imprensa "+im.veiculos+" veículos/"+im.horas+"h");
+      if(t.correr_atras&&t.correr_atras.length){L.push("Correr atrás:");t.correr_atras.forEach(function(c){L.push("  - "+scrub(c))})}
+      var uu=a.uol&&a.uol.link, st=a.uol&&a.uol.status;
+      L.push(st==="ja_deu"&&okUrl(uu)?"UOL já deu: "+uu:(st==="fraco"?"UOL: deu de leve":"UOL: não localizado — conferir"));
+      (a.manchetes||[]).forEach(function(m){L.push("  · "+m.veiculo+": "+m.titulo+(okUrl(m.url)?" "+m.url:""))});
+      L.push("");
+    });
+    return L.join("\n").trim();
+  }
+
   // ---------- modelo + sample ----------
   var MODELOS={haiku:{id:"claude-haiku-5-5",tier:"quick",nome:"Haiku"},sonnet:{id:"claude-sonnet-5-5",tier:"default",nome:"Sonnet"}};
   function modeloSel(){return MODELOS[document.getElementById("modelo").value]||MODELOS.haiku}
 
-  var sampleFn=null, rodando=false, ctl=null;
+  var sampleFn=null, rodando=false, ctl=null, lastText="";
   var btnR=document.getElementById("btnRonda"), btnA=document.getElementById("btnAlta"),
-      estado=document.getElementById("estado"), saida=document.getElementById("saida");
+      estado=document.getElementById("estado"), saida=document.getElementById("saida"),
+      toolbar=document.getElementById("toolbar"), btnCopiar=document.getElementById("btnCopiar"),
+      copiadoEl=document.getElementById("copiado");
 
   function copyErro(code){
     return {
@@ -298,7 +344,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
 
   async function gerar(kind){
     if(!sampleFn || rodando) return;
-    setBusy(true); saida.innerHTML="";
+    setBusy(true); saida.innerHTML=""; toolbar.hidden=true; copiadoEl.textContent=""; lastText="";
     var m=modeloSel();
     estado.innerHTML='<span class="pensando"><span class="pulso"></span>Pensando… montando '+(kind==="ronda"?"a ronda":"o em alta")+' com '+esc(m.nome)+'.</span>';
     ctl=new AbortController();
@@ -314,7 +360,9 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
         prompt = SIS_ALTA + "\n\nAssuntos:\n" + JSON.stringify(compact) + "\n\nResponda só o JSON pedido.";
       }
       r = await sampleFn.json(prompt, {model:m.id, modelTier:m.tier, signal:ctl.signal});
-      if(kind==="ronda") renderRonda(r); else renderAlta(r.cards||[]);
+      if(kind==="ronda"){ renderRonda(r); lastText=txtRonda(r, m.nome); }
+      else { renderAlta(r.cards||[]); var porI={}; (r.cards||[]).forEach(function(c){porI[c.i]=c}); lastText=txtAlta(D.emalta.assuntos, porI, m.nome); }
+      toolbar.hidden=false;
       estado.innerHTML='<span style="color:var(--ok)">✓ '+(kind==="ronda"?"Ronda":"Em alta")+' · modelo '+esc(m.nome)+'</span>';
     }catch(e){
       estado.innerHTML='<span class="aviso">'+copyErro(e&&e.code)+'</span>';
@@ -331,5 +379,24 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
 
   btnR.addEventListener("click", function(){gerar("ronda")});
   btnA.addEventListener("click", function(){gerar("alta")});
+
+  btnCopiar.addEventListener("click", function(){
+    if(!lastText) return;
+    function ok(){copiadoEl.textContent="Copiado!";setTimeout(function(){copiadoEl.textContent=""},2000)}
+    function fallback(){
+      try{
+        var ta=document.createElement("textarea");ta.value=lastText;
+        ta.style.position="fixed";ta.style.top="0";ta.style.opacity="0";
+        document.body.appendChild(ta);ta.focus();ta.select();
+        var done=document.execCommand&&document.execCommand("copy");
+        document.body.removeChild(ta);
+        copiadoEl.textContent=done?"Copiado!":"Selecione o texto e copie manualmente";
+        setTimeout(function(){copiadoEl.textContent=""},2600);
+      }catch(e){ copiadoEl.textContent="Não foi possível copiar"; }
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastText).then(ok).catch(fallback);
+    }else fallback();
+  });
 })();
 </script>
