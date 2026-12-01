@@ -1,0 +1,229 @@
+<title>Radar da Ronda</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Protótipo: a ronda escrita pelo Claude no seu navegador, na sua conta — sem chave de API.">
+<style>
+/* Layout: uma coluna editorial de leitura; botão de ação no topo, cards abaixo. */
+:root{
+  --paper:#f3f2ee; --card:#fffdf9; --ink:#15171c; --mut:#5c6471; --line:#e2dfd7;
+  --accent:#1b3a6b; --alta:#b4341f; --media:#9a6b06; --ok:#1b7f4b; --az:#2563a8; --dim:#8a857a;
+  --bg:var(--paper); --fg:var(--ink);
+  font-synthesis-weight:none;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#0f1217; --card:#171b22; --ink:#eceef2; --mut:#9aa1ad; --line:#2a2f39;
+  --accent:#7ea6e0; --alta:#ff6a56; --media:#e0a92b; --ok:#4cc38a; --az:#6ea8e6; --dim:#6c7482;
+  --bg:var(--paper); --fg:var(--ink); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --paper:#0f1217; --card:#171b22; --ink:#eceef2; --mut:#9aa1ad; --line:#2a2f39;
+  --accent:#7ea6e0; --alta:#ff6a56; --media:#e0a92b; --ok:#4cc38a; --az:#6ea8e6; --dim:#6c7482;
+  --bg:var(--paper); --fg:var(--ink); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);margin:0;
+  font-family:Inter,system-ui,-apple-system,sans-serif;line-height:1.5}
+.wrap{max-width:780px;margin:0 auto;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:24px 48px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;text-wrap:balance;margin:0}
+header{border-bottom:2px solid var(--accent);padding-bottom:14px}
+.eyebrow{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{font-size:1.9rem;letter-spacing:-.01em;margin:3px 0 0}
+.sub{color:var(--mut);font-size:.92rem;margin:8px 0 0;max-width:60ch}
+.painel{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0}
+.painel .fonte{font-size:.82rem;color:var(--mut)}
+.painel .fonte b{color:var(--fg)}
+button.gerar{appearance:none;border:0;border-radius:10px;cursor:pointer;
+  background:var(--accent);color:var(--paper);font:600 .98rem/1 "Space Grotesk",sans-serif;
+  padding:13px 20px;letter-spacing:.01em}
+button.gerar:disabled{opacity:.55;cursor:default}
+.estado{min-height:1.4em;font-size:.86rem;color:var(--mut);margin:4px 0 0}
+.selo-conta{font-size:.78rem;color:var(--dim);margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+.pensando{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.9rem;margin:20px 0}
+.pulso{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:p 1s ease-in-out infinite}
+@keyframes p{0%,100%{opacity:.3}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pulso{animation:none}}
+.aviso{background:var(--card);border:1px solid var(--alta);color:var(--alta);border-radius:10px;padding:12px 14px;font-size:.9rem}
+.secao-tit{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);font-weight:700;margin:26px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin:11px 0}
+.card.alta{border-left:4px solid var(--alta)}
+.card.media{border-left:4px solid var(--media)}
+.card.baixa{border-left:4px solid var(--line)}
+.chip{display:inline-block;font-size:.64rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  border-radius:4px;padding:2px 7px;margin-right:7px;border:1px solid}
+.c-alta{color:var(--alta);border-color:var(--alta)}.c-media{color:var(--media);border-color:var(--media)}
+.c-baixa{color:var(--dim);border-color:var(--line)}.c-novo{color:var(--az);border-color:var(--az)}
+.card .clube{font:700 1.05rem/1.2 "Space Grotesk",sans-serif}
+.card h3{font-size:1.12rem;margin:9px 0 3px;line-height:1.25}
+.card .resumo{color:var(--mut);font-size:.92rem;margin:0 0 4px}
+.card .porque{font-size:.86rem;margin:4px 0;color:var(--fg)}
+.card .porque b{color:var(--accent)}
+.rot{font-size:.67rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:11px 0 4px;font-weight:700}
+ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4px}
+.tits{margin:3px 0 0;padding-left:0;list-style:none}
+.tits li{font-size:.88rem;padding:4px 10px;background:color-mix(in srgb,var(--accent) 7%,transparent);
+  border-radius:6px;margin-bottom:4px}
+.fmt{font-size:.86rem;color:var(--mut);margin:3px 0}
+.conc a,.conc span{display:block;font-size:.86rem;padding:3px 0;border-top:1px solid var(--line);
+  color:var(--fg);text-decoration:none}
+.conc a:hover{color:var(--mut)}
+.conc .v{color:var(--media);font-weight:700;font-size:.7rem;text-transform:uppercase;margin-right:6px}
+.uol.sim a{color:var(--ok);font-weight:600;text-decoration:none;font-size:.86rem}
+.uol.nao{color:var(--alta);font-size:.84rem}
+.placar{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;padding:9px 12px;font-size:.9rem;margin:14px 0}
+</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Radar · protótipo</div>
+    <h1>Ronda do dia</h1>
+    <p class="sub">A ronda escrita na hora, pelo Claude, <b>na conta de quem abre esta página</b> — sem chave de API, sem fatura sua. A coleta da notícia continua vindo do motor diário; aqui está um dossiê de exemplo embutido.</p>
+  </header>
+
+  <div class="painel">
+    <div class="fonte">Dossiê de exemplo · <b id="nfontes">—</b> matérias · 5 clubes + seleção<br><span id="quando"></span></div>
+    <button class="gerar" id="btn">Gerar ronda</button>
+  </div>
+  <div class="estado" id="estado"></div>
+
+  <div id="saida"></div>
+
+  <p class="selo-conta" id="selo">Cada rodada roda no Claude da pessoa que clicou e consome a cota dela — não a sua conta de API. Na primeira vez, o Claude pede permissão.</p>
+</div>
+
+<script id="dados" type="application/json">
+{
+  "quando": "exemplo — segunda, reta final do Brasileirão",
+  "mapa": {
+    "r1":"https://www.uol.com.br/esporte/futebol/campeonatos/brasileiro/2026/11/23/corinthians-semana-eleicao-rebaixamento.htm",
+    "r2":"https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/23/flamengo-campeao-brasileiro-no-allianz.htm",
+    "r3":"https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/23/santos-gremio-z4-morumbis.htm",
+    "r4":"https://ge.globo.com/futebol/times/corinthians/noticia/2026/11/23/transfer-ban-divida-cuiaba.ghtml",
+    "r5":"https://ge.globo.com/futebol/times/corinthians/noticia/2026/11/23/gabriel-paulista-lesao.ghtml",
+    "r6":"https://ge.globo.com/futebol/times/flamengo/noticia/2026/11/23/flamengo-campeao.ghtml",
+    "r7":"https://ge.globo.com/futebol/times/palmeiras/noticia/2026/11/23/palmeiras-2027-endrick.ghtml",
+    "r8":"https://ge.globo.com/sp/santos-e-regiao/futebol/times/santos/noticia/2026/11/23/santos-preparacao-gremio.ghtml",
+    "r9":"https://www.espn.com.br/futebol/corinthians/artigo/2026/11/23/andre-castro-proposta-eleicao",
+    "r10":"https://www.espn.com.br/futebol/sao-paulo/artigo/2026/11/23/troca-de-jogadores-flamengo",
+    "r11":"https://www.espn.com.br/futebol/selecao-brasileira/artigo/2026/11/23/ancelotti-pressao-raphinha",
+    "r12":"https://www.lance.com.br/corinthians/reforco-disputa-botafogo-gremio-2026.html",
+    "r13":"https://www.lance.com.br/libertadores/boca-campeao-sul-americana-atletico-mg.html",
+    "r14":"https://trivela.com.br/brasileiro/palmeiras-alem-da-era-leila/",
+    "r15":"https://www.cnnbrasil.com.br/esportes/mp-sp-intervencao-corinthians/",
+    "r16":"https://www.terra.com.br/esportes/neymar-poker-380-mil,abc123.html"
+  },
+  "dossie": "### NOSSO VEÍCULO — UOL (3) ###\n[UOL 23/11] Corinthians encara semana de eleição e de luta contra o rebaixamento | r1\n[UOL 23/11] Flamengo é campeão brasileiro na casa do Palmeiras | r2\n[UOL 23/11] Santos recebe Grêmio no Morumbis em jogo que vale o Z-4 | r3\n\n### CONCORRÊNCIA (por veículo, maiores primeiro) ###\n\n-- ge (5) --\n[23/11] Corinthians tem transfer ban e dívida de R$ 28 milhões com o Cuiabá | r4\n[23/11] Gabriel Paulista sofre nova lesão e desfalca o Corinthians até o fim do Brasileirão | r5\n[23/11] Flamengo goleia e confirma o título brasileiro | r6\n[23/11] Palmeiras mira 2027 com renovações e apaga da Era Leila; Endrick volta ao radar | r7\n[23/11] Santos finaliza preparação para enfrentar o Grêmio na luta contra a queda | r8\n\n-- ESPN (3) --\n[23/11] André Castro promete proposta bilionária em eleição do Corinthians | r9\n[23/11] São Paulo quer troca de jogadores com o Flamengo na janela | r10\n[23/11] Seleção: Ancelotti sob pressão após crise envolvendo Raphinha | r11\n\n-- Lance! (2) --\n[23/11] Corinthians disputa reforço com Botafogo e Grêmio | r12\n[23/11] Boca vence o Atlético-MG e conquista a Sul-Americana | r13\n\n-- Trivela (1) --\n[23/11] Palmeiras pensa 2027 e além da Era Leila | r14\n\n-- CNN Brasil (1) --\n[23/11] MP-SP pode pedir intervenção judicial no Corinthians | r15\n\n-- Terra (1) --\n[23/11] Neymar vence torneio de poker em São Paulo e fatura R$ 380 mil | r16\n\n### CLUBE: CORINTHIANS (5) — UOL e concorrência ###\n[UOL 23/11] Corinthians encara semana de eleição e de luta contra o rebaixamento | r1\n[ge 23/11] Corinthians tem transfer ban e dívida de R$ 28 milhões com o Cuiabá | r4\n[ge 23/11] Gabriel Paulista sofre nova lesão e desfalca o Corinthians | r5\n[ESPN 23/11] André Castro promete proposta bilionária em eleição do Corinthians | r9\n[Lance! 23/11] Corinthians disputa reforço com Botafogo e Grêmio | r12\n[CNN Brasil 23/11] MP-SP pode pedir intervenção judicial no Corinthians | r15\n\n### SELEÇÃO (1) — UOL e concorrência ###\n[ESPN 23/11] Seleção: Ancelotti sob pressão após crise envolvendo Raphinha | r11"
+}
+</script>
+
+<script>
+(function(){
+  var SIS = [
+    "Você é editor-chefe de esporte do UOL. A partir do dossiê do dia, monte a lista do que o UOL precisa CORRER ATRÁS hoje.",
+    "No dossiê, o bloco UOL é o nosso veículo; os outros (ge, ESPN, Lance!, Terra, CNN Brasil, Trivela) são concorrência.",
+    "Cada item do dossiê termina com um código (ex.: r4). Para citar uma matéria, use o código EXATO no campo \"ref\"/\"uolRef\". NUNCA escreva o código no texto que o leitor vê (título, resumo, porque, apurar, titulos, formatos). Item sem código não entra.",
+    "SEMPRE um card para cada um dos 5, nesta ordem: Corinthians, Flamengo, Palmeiras, São Paulo, Santos. Sem novidade relevante: prioridade \"baixa\", novidade false, resumo curto \"sem novidade da concorrência\". Depois, em \"outros\": seleção, mercado, tribunal, outro clube.",
+    "prioridade \"alta\"/\"media\"/\"baixa\" conforme importância. Em alta e média, preencha porque, concorrencia (com o código ref) e apurar; em baixa, só o resumo.",
+    "Régua do \"apurar\" (sugestão ruim é pior que nenhuma): É PROIBIDO o óbvio que a redação já faria (\"repercutir\", \"ouvir o outro lado\", \"confirmar com o clube\"). Cada item é um desdobramento CONCRETO. Varra os ângulos e traga só os que rendem: Dinheiro (quanto, que caixa, que cláusula); Mercado (quem lucra/perde); Número (dado que vira pauta); Tribunal/Regra (STJD, CBF, cláusula); História (já aconteceu, como foi); Gente (jogador, torcida, dirigente); Impacto (escalação, título, reta final); Risco (crise, punição).",
+    "Em alta e média, inclua também \"porque\" (1 linha: o fato novo que justifica), \"titulos\" (2 a 3 títulos prontos de até 75 caracteres, sem clickbait; se houver aspa forte, use-a) e \"formatos\" (1 a 3 oportunidades além do texto: flash/carrossel quando há lista, número ou regra nova; vídeo autoral quando há história ou bastidor; coluna; programa — só as que rendem).",
+    "Responda APENAS JSON válido, sem comentário:",
+    '{"clubes":[{"clube":"","prioridade":"","novidade":true,"titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"outros":[{"tema":"","prioridade":"","titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"placar":""}'
+  ].join("\n");
+
+  var D = JSON.parse(document.getElementById("dados").textContent);
+  var mapa = D.mapa;
+  document.getElementById("nfontes").textContent = Object.keys(mapa).length;
+  document.getElementById("quando").textContent = D.quando;
+
+  function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+  // tira códigos ref (r42) que o modelo tenha deixado no texto visível
+  function scrub(s){return typeof s==="string"? s.replace(/\s*\(?\br\d+\b\)?/g,"").replace(/\s{2,}/g," ").replace(/\s([,.;:])/g,"$1").trim() : (s||"")}
+  function url(ref){return mapa[String(ref||"").trim()]||""}
+  function okUrl(u){return typeof u==="string" && u.indexOf("https://")===0}
+
+  function concHTML(arr){
+    var out=(arr||[]).map(function(c){
+      var u=url(c.ref), oque=scrub(c.oque);
+      var label='<span class="v">'+esc(c.veiculo||"")+'</span>'+esc(oque|| "")
+      return okUrl(u)? '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+label+'</a>' : (oque?'<span>'+label+'</span>':"")
+    }).filter(Boolean).join("");
+    return out
+  }
+  function uolHTML(item){
+    var u=url(item.uolRef);
+    if(item.uolDeu && okUrl(u)) return '<div class="uol sim"><a href="'+esc(u)+'" target="_blank" rel="noopener">UOL já deu — ver matéria ↗</a></div>';
+    return '<div class="uol nao">Não localizado no UOL — conferir</div>';
+  }
+  function card(it, nome){
+    var pr=(it.prioridade||"baixa"); var cls=pr==="alta"?"alta":pr==="media"?"media":"baixa";
+    var chip=pr==="alta"?"c-alta":pr==="media"?"c-media":"c-baixa";
+    var h='<div class="card '+cls+'"><span class="chip '+chip+'">'+esc(pr)+'</span>'
+      + (it.novidade?'<span class="chip c-novo">novo</span>':'')
+      + '<span class="clube">'+esc(nome)+'</span>';
+    if(it.titulo) h+='<h3>'+esc(scrub(it.titulo))+'</h3>';
+    if(it.resumo) h+='<p class="resumo">'+esc(scrub(it.resumo))+'</p>';
+    if(it.porque) h+='<p class="porque"><b>Por quê:</b> '+esc(scrub(it.porque))+'</p>';
+    h+=uolHTML(it);
+    if(it.apurar&&it.apurar.length) h+='<div class="rot">Correr atrás</div><ul class="ap">'+it.apurar.map(function(a){return '<li>'+esc(scrub(a))+'</li>'}).join("")+'</ul>';
+    if(it.titulos&&it.titulos.length) h+='<div class="rot">Títulos prontos</div><ul class="tits">'+it.titulos.map(function(t){return '<li>'+esc(scrub(t))+'</li>'}).join("")+'</ul>';
+    if(it.formatos&&it.formatos.length){h+='<div class="rot">Formatos</div>'+it.formatos.map(function(f){return '<p class="fmt">• '+esc(scrub(f))+'</p>'}).join("")}
+    var conc=concHTML(it.concorrencia);
+    if(conc) h+='<div class="rot">A concorrência deu</div><div class="conc">'+conc+'</div>';
+    return h+'</div>';
+  }
+  function render(r){
+    var out=document.getElementById("saida"); var h="";
+    if(r.placar) h+='<div class="placar"><b>Placar do dia:</b> '+esc(scrub(r.placar))+'</div>';
+    h+='<div class="secao-tit">Correr atrás — por clube</div>';
+    (r.clubes||[]).forEach(function(c){h+=card(c, c.clube||"")});
+    if(r.outros&&r.outros.length){h+='<div class="secao-tit">Outros assuntos</div>';r.outros.forEach(function(o){h+=card(o, o.tema||"")})}
+    out.innerHTML=h;
+  }
+
+  var btn=document.getElementById("btn"), estado=document.getElementById("estado"), saida=document.getElementById("saida");
+  var sampleFn=null, ctl=null;
+  function copyErro(code){
+    return {
+      not_granted:"Você não liberou o Claude para esta página — sem isso a ronda não roda.",
+      sampling_disabled:"O Claude não está disponível nesta conta.",
+      rate_limited:"Você atingiu o limite de uso do Claude por ora. Tente de novo mais tarde.",
+      session_expired:"Sua sessão expirou — entre de novo no Claude e recarregue.",
+      invalid_json:"O modelo não devolveu um formato válido. Tente gerar de novo.",
+      refused:"O Claude recusou esta geração.",
+      empty_completion:"Veio vazio. Tente de novo.",
+      upstream_error:"Falha passageira na conexão. Tente de novo."
+    }[code] || ("Não deu para gerar ("+esc(code||"erro")+").");
+  }
+
+  (async function init(){
+    try{ sampleFn = window.claude && claude.use ? await claude.use("sample") : null; }catch(e){ sampleFn=null; }
+    if(!sampleFn){
+      btn.disabled=true;
+      estado.innerHTML='<span class="aviso" style="display:inline-block">Esta página só gera a ronda dentro do Claude (app ou claude.ai). Fora dali, o botão fica inativo.</span>';
+    }
+  })();
+
+  btn.addEventListener("click", async function(){
+    if(!sampleFn) return;
+    btn.disabled=true; saida.innerHTML="";
+    estado.innerHTML='<span class="pensando"><span class="pulso"></span>Pensando… o Claude está lendo o dossiê e montando a ronda (pode pedir permissão na 1ª vez).</span>';
+    ctl=new AbortController();
+    try{
+      var r = await sampleFn.json(SIS + "\n\nDossiê:\n" + D.dossie + "\n\nResponda só o JSON pedido.", {
+        modelTier:"quick", signal:ctl.signal,
+        onText:function(){ /* mantém o 'Pensando…' até vir o JSON final */ }
+      });
+      render(r);
+      estado.innerHTML='<span style="color:var(--ok)">✓ Ronda gerada na sua conta Claude (modelo rápido). Nenhuma chave de API foi usada.</span>';
+    }catch(e){
+      estado.innerHTML='<span class="aviso" style="display:inline-block">'+copyErro(e&&e.code)+'</span>';
+    }finally{
+      btn.disabled=false;
+    }
+  });
+})();
+</script>
