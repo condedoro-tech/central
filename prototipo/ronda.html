@@ -49,6 +49,9 @@ button.gerar:disabled{opacity:.5;cursor:default}
   border-radius:8px;padding:8px 13px;font:600 .82rem Inter,sans-serif;cursor:pointer}
 .copybtn:hover{color:var(--fg);border-color:var(--accent)}
 .copiado{font-size:.8rem;color:var(--ok);margin-left:10px}
+.restore{display:inline-block;font-size:.84rem;color:var(--accent);text-decoration:none;margin:2px 0 10px}
+.restore:hover{text-decoration:underline}
+.deldia{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:2px 0 8px}
 .vazio{color:var(--dim);font-size:.92rem;border:1px dashed var(--line);border-radius:10px;padding:22px 16px;text-align:center;margin-top:8px}
 .nota{color:var(--dim);font-size:.78rem;margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
 .pensando{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.9rem;margin:20px 0}
@@ -93,7 +96,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   <header>
     <div class="eyebrow">Radar · protótipo</div>
     <h1>Ronda do dia</h1>
-    <p class="sub">A ronda e o que está em alta agora, montados na hora a partir do que a concorrência publicou. Aqui roda sobre um dossiê de exemplo embutido; no uso real, vem da coleta do dia.</p>
+    <p class="sub">A ronda e o em alta do dia aparecem ao abrir; você também pode gerar a sua versão na hora, no modelo que quiser. Protótipo: ainda sobre dados de exemplo.</p>
   </header>
 
   <div class="painel">
@@ -212,13 +215,13 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   // ---------- render: ronda ----------
   function concHTML(arr){
     return (arr||[]).map(function(c){
-      var u=url(c.ref), oque=scrub(c.oque);
+      var u=okUrl(c.url)?c.url:url(c.ref), oque=scrub(c.oque);
       var label='<span class="v">'+esc(c.veiculo||"")+'</span>'+esc(oque||"");
       return okUrl(u)? '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+label+'</a>' : (oque?'<span>'+label+'</span>':"");
     }).filter(Boolean).join("");
   }
   function uolRonda(it){
-    var u=url(it.uolRef);
+    var u=okUrl(it.uolUrl)?it.uolUrl:url(it.uolRef);
     if(it.uolDeu && okUrl(u)) return '<div class="uol sim"><a href="'+esc(u)+'" target="_blank" rel="noopener">UOL já deu — ver matéria ↗</a></div>';
     return '<div class="uol nao">Não localizado no UOL — conferir</div>';
   }
@@ -287,9 +290,9 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     if(it.apurar&&it.apurar.length){L.push("Correr atrás:");it.apurar.forEach(function(a){L.push("  - "+scrub(a))})}
     if(it.titulos&&it.titulos.length){L.push("Títulos:");it.titulos.forEach(function(t){L.push("  - "+scrub(t))})}
     if(it.formatos&&it.formatos.length){L.push("Formatos:");it.formatos.forEach(function(f){L.push("  - "+scrub(f))})}
-    var conc=(it.concorrencia||[]).map(function(c){var u=url(c.ref);return (c.veiculo||"")+": "+scrub(c.oque||"")+(okUrl(u)?" "+u:"")}).filter(function(x){return x.trim()!==":"});
+    var conc=(it.concorrencia||[]).map(function(c){var u=okUrl(c.url)?c.url:url(c.ref);return (c.veiculo||"")+": "+scrub(c.oque||"")+(okUrl(u)?" "+u:"")}).filter(function(x){return x.trim()!==":"});
     if(conc.length){L.push("Concorrência:");conc.forEach(function(x){L.push("  - "+x)})}
-    var uu=url(it.uolRef);
+    var uu=okUrl(it.uolUrl)?it.uolUrl:url(it.uolRef);
     L.push(it.uolDeu&&okUrl(uu)?"UOL já deu: "+uu:"UOL: não localizado — conferir");
     L.push("");
     return L;
@@ -322,7 +325,9 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   var MODELOS={haiku:{id:"claude-haiku-5-5",tier:"quick",nome:"Haiku"},sonnet:{id:"claude-sonnet-5-5",tier:"default",nome:"Sonnet"}};
   function modeloSel(){return MODELOS[document.getElementById("modelo").value]||MODELOS.haiku}
 
-  var sampleFn=null, rodando=false, ctl=null, lastText="";
+  var sampleFn=null, rodando=false, ctl=null, lastText="", viewing="baseline";
+  var baseline={ronda:null, emalta:null};
+  function temBaseline(){return !!(baseline.ronda||baseline.emalta)}
   var btnR=document.getElementById("btnRonda"), btnA=document.getElementById("btnAlta"),
       estado=document.getElementById("estado"), saida=document.getElementById("saida"),
       toolbar=document.getElementById("toolbar"), btnCopiar=document.getElementById("btnCopiar"),
@@ -362,11 +367,36 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
       r = await sampleFn.json(prompt, {model:m.id, modelTier:m.tier, signal:ctl.signal});
       if(kind==="ronda"){ renderRonda(r); lastText=txtRonda(r, m.nome); }
       else { renderAlta(r.cards||[]); var porI={}; (r.cards||[]).forEach(function(c){porI[c.i]=c}); lastText=txtAlta(D.emalta.assuntos, porI, m.nome); }
+      viewing="personal";
+      if(temBaseline()) saida.insertAdjacentHTML("afterbegin", '<a href="#" class="restore">← ver a '+(kind==="ronda"?"ronda":"em alta")+' do dia</a>');
       toolbar.hidden=false;
       estado.innerHTML='<span style="color:var(--ok)">✓ '+(kind==="ronda"?"Ronda":"Em alta")+' · modelo '+esc(m.nome)+'</span>';
     }catch(e){
       estado.innerHTML='<span class="aviso">'+copyErro(e&&e.code)+'</span>';
     }finally{ setBusy(false); }
+  }
+
+  // ---------- baseline do dia (lido do db) ----------
+  function renderBaseline(){
+    viewing="baseline";
+    var h="";
+    if(baseline.ronda){
+      var rq=baseline.ronda; var meta=[rq.geradoEm,rq.modelo].filter(Boolean).join(" · ");
+      h+='<div class="secao-tit">Ronda do dia</div>'+(meta?'<div class="deldia">gerada '+esc(meta)+'</div>':'');
+      if(rq.placar) h+='<div class="placar"><b>Placar do dia:</b> '+esc(scrub(rq.placar))+'</div>';
+      (rq.clubes||[]).forEach(function(c){h+=cardRonda(c, c.clube||"")});
+      if(rq.outros&&rq.outros.length){h+='<div class="secao-tit">Outros assuntos</div>';rq.outros.forEach(function(o){h+=cardRonda(o,o.tema||"")})}
+    }
+    if(baseline.emalta){
+      var eq=baseline.emalta; var meta2=[eq.geradoEm,eq.modelo].filter(Boolean).join(" · ");
+      h+='<div class="secao-tit">Em alta do dia</div>'+(meta2?'<div class="deldia">gerado '+esc(meta2)+'</div>':'');
+      (eq.assuntos||[]).forEach(function(a){h+=cardAlta(a,{titulo:a.titulo,por_que:a.por_que,correr_atras:a.correr_atras})});
+    }
+    saida.innerHTML = h || '<div class="vazio">Ainda sem a versão do dia. Gere a sua agora, no modelo que quiser.</div>';
+    var L=[];
+    if(baseline.ronda) L.push(txtRonda(baseline.ronda, baseline.ronda.modelo||""));
+    if(baseline.emalta){var porI={};(baseline.emalta.assuntos||[]).forEach(function(a,i){porI[i]={titulo:a.titulo,por_que:a.por_que,correr_atras:a.correr_atras}});L.push(txtAlta(baseline.emalta.assuntos,porI,baseline.emalta.modelo||""))}
+    lastText=L.join("\n\n"); toolbar.hidden=!lastText;
   }
 
   (async function init(){
@@ -375,10 +405,22 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
       setBusy(true);
       estado.innerHTML='<span class="aviso">Esta página gera a ronda dentro do Claude (app ou claude.ai). Fora dali, os botões ficam inativos.</span>';
     }
+    var db=null;
+    try{ db = window.claude && claude.use ? await claude.use("db") : null; }catch(e){ db=null; }
+    if(db){
+      try{
+        db.doc("dia/ronda").onSnapshot(function(s){ baseline.ronda=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
+        db.doc("dia/emalta").onSnapshot(function(s){ baseline.emalta=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
+      }catch(e){}
+    }
   })();
 
   btnR.addEventListener("click", function(){gerar("ronda")});
   btnA.addEventListener("click", function(){gerar("alta")});
+  saida.addEventListener("click", function(e){
+    var a=e.target&&e.target.closest?e.target.closest("a.restore"):null;
+    if(a){ e.preventDefault(); renderBaseline(); }
+  });
 
   btnCopiar.addEventListener("click", function(){
     if(!lastText) return;
