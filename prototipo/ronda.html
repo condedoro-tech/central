@@ -1,8 +1,8 @@
 <title>Radar da Ronda</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Protótipo: a ronda escrita pelo Claude no seu navegador, na sua conta — sem chave de API.">
+<meta name="description" content="Protótipo: a ronda do dia e o que está em alta agora, montados na hora a partir do que a concorrência publicou.">
 <style>
-/* Layout: uma coluna editorial de leitura; botão de ação no topo, cards abaixo. */
+/* Layout: coluna editorial; controles no topo (modelo + dois botões), saída abaixo. */
 :root{
   --paper:#f3f2ee; --card:#fffdf9; --ink:#15171c; --mut:#5c6471; --line:#e2dfd7;
   --accent:#1b3a6b; --alta:#b4341f; --media:#9a6b06; --ok:#1b7f4b; --az:#2563a8; --dim:#8a857a;
@@ -31,21 +31,26 @@ header{border-bottom:2px solid var(--accent);padding-bottom:14px}
 .eyebrow{font-size:.7rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
 h1{font-size:1.9rem;letter-spacing:-.01em;margin:3px 0 0}
 .sub{color:var(--mut);font-size:.92rem;margin:8px 0 0;max-width:60ch}
-.painel{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+.painel{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;
   background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:18px 0}
-.painel .fonte{font-size:.82rem;color:var(--mut)}
-.painel .fonte b{color:var(--fg)}
+.grpmod{display:flex;align-items:center;gap:8px}
+.grpmod label{font-size:.78rem;color:var(--mut);letter-spacing:.02em}
+select#modelo{font:600 .9rem Inter,sans-serif;color:var(--fg);background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:9px 10px}
+.botoes{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
 button.gerar{appearance:none;border:0;border-radius:10px;cursor:pointer;
-  background:var(--accent);color:var(--paper);font:600 .98rem/1 "Space Grotesk",sans-serif;
-  padding:13px 20px;letter-spacing:.01em}
-button.gerar:disabled{opacity:.55;cursor:default}
-.estado{min-height:1.4em;font-size:.86rem;color:var(--mut);margin:4px 0 0}
-.selo-conta{font-size:.78rem;color:var(--dim);margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  font:600 .95rem/1 "Space Grotesk",sans-serif;padding:12px 18px;letter-spacing:.01em}
+button.ronda{background:var(--accent);color:var(--paper)}
+button.alta{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+button.gerar:disabled{opacity:.5;cursor:default}
+.estado{min-height:1.4em;font-size:.86rem;color:var(--mut);margin:2px 0 0}
+.vazio{color:var(--dim);font-size:.92rem;border:1px dashed var(--line);border-radius:10px;padding:22px 16px;text-align:center;margin-top:8px}
+.nota{color:var(--dim);font-size:.78rem;margin-top:16px;border-top:1px dashed var(--line);padding-top:12px}
 .pensando{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:.9rem;margin:20px 0}
 .pulso{width:9px;height:9px;border-radius:50%;background:var(--accent);animation:p 1s ease-in-out infinite}
 @keyframes p{0%,100%{opacity:.3}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.pulso{animation:none}}
-.aviso{background:var(--card);border:1px solid var(--alta);color:var(--alta);border-radius:10px;padding:12px 14px;font-size:.9rem}
+.aviso{background:var(--card);border:1px solid var(--alta);color:var(--alta);border-radius:10px;padding:12px 14px;font-size:.9rem;display:inline-block}
 .secao-tit{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);font-weight:700;margin:26px 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin:11px 0}
 .card.alta{border-left:4px solid var(--alta)}
@@ -60,6 +65,7 @@ button.gerar:disabled{opacity:.55;cursor:default}
 .card .resumo{color:var(--mut);font-size:.92rem;margin:0 0 4px}
 .card .porque{font-size:.86rem;margin:4px 0;color:var(--fg)}
 .card .porque b{color:var(--accent)}
+.sinais{color:var(--dim);font-size:.78rem;margin:4px 0 2px}
 .rot{font-size:.67rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:11px 0 4px;font-weight:700}
 ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4px}
 .tits{margin:3px 0 0;padding-left:0;list-style:none}
@@ -72,6 +78,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
 .conc .v{color:var(--media);font-weight:700;font-size:.7rem;text-transform:uppercase;margin-right:6px}
 .uol.sim a{color:var(--ok);font-weight:600;text-decoration:none;font-size:.86rem}
 .uol.nao{color:var(--alta);font-size:.84rem}
+.uol.leve{color:var(--media);font-size:.84rem}
 .placar{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;padding:9px 12px;font-size:.9rem;margin:14px 0}
 </style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -81,18 +88,27 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   <header>
     <div class="eyebrow">Radar · protótipo</div>
     <h1>Ronda do dia</h1>
-    <p class="sub">A ronda escrita na hora, pelo Claude, <b>na conta de quem abre esta página</b> — sem chave de API, sem fatura sua. A coleta da notícia continua vindo do motor diário; aqui está um dossiê de exemplo embutido.</p>
+    <p class="sub">A ronda e o que está em alta agora, montados na hora a partir do que a concorrência publicou. Aqui roda sobre um dossiê de exemplo embutido; no uso real, vem da coleta do dia.</p>
   </header>
 
   <div class="painel">
-    <div class="fonte">Dossiê de exemplo · <b id="nfontes">—</b> matérias · 5 clubes + seleção<br><span id="quando"></span></div>
-    <button class="gerar" id="btn">Gerar ronda</button>
+    <div class="grpmod">
+      <label for="modelo">Modelo</label>
+      <select id="modelo">
+        <option value="haiku" selected>Haiku — rápido</option>
+        <option value="sonnet">Sonnet — análise melhor</option>
+      </select>
+    </div>
+    <div class="botoes">
+      <button class="gerar ronda" id="btnRonda">Gerar ronda</button>
+      <button class="gerar alta" id="btnAlta">Gerar em alta</button>
+    </div>
   </div>
   <div class="estado" id="estado"></div>
 
-  <div id="saida"></div>
+  <div id="saida"><div class="vazio">Escolha o modelo e gere a <b>ronda</b> (o que correr atrás por clube) ou o <b>em alta</b> (o que está esquentando agora).</div></div>
 
-  <p class="selo-conta" id="selo">Cada rodada roda no Claude da pessoa que clicou e consome a cota dela — não a sua conta de API. Na primeira vez, o Claude pede permissão.</p>
+  <p class="nota" id="nota">Dossiê de exemplo embutido — no uso real, cada bloco vem da coleta do dia.</p>
 </div>
 
 <script id="dados" type="application/json">
@@ -116,49 +132,91 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     "r15":"https://www.cnnbrasil.com.br/esportes/mp-sp-intervencao-corinthians/",
     "r16":"https://www.terra.com.br/esportes/neymar-poker-380-mil,abc123.html"
   },
-  "dossie": "### NOSSO VEÍCULO — UOL (3) ###\n[UOL 23/11] Corinthians encara semana de eleição e de luta contra o rebaixamento | r1\n[UOL 23/11] Flamengo é campeão brasileiro na casa do Palmeiras | r2\n[UOL 23/11] Santos recebe Grêmio no Morumbis em jogo que vale o Z-4 | r3\n\n### CONCORRÊNCIA (por veículo, maiores primeiro) ###\n\n-- ge (5) --\n[23/11] Corinthians tem transfer ban e dívida de R$ 28 milhões com o Cuiabá | r4\n[23/11] Gabriel Paulista sofre nova lesão e desfalca o Corinthians até o fim do Brasileirão | r5\n[23/11] Flamengo goleia e confirma o título brasileiro | r6\n[23/11] Palmeiras mira 2027 com renovações e apaga da Era Leila; Endrick volta ao radar | r7\n[23/11] Santos finaliza preparação para enfrentar o Grêmio na luta contra a queda | r8\n\n-- ESPN (3) --\n[23/11] André Castro promete proposta bilionária em eleição do Corinthians | r9\n[23/11] São Paulo quer troca de jogadores com o Flamengo na janela | r10\n[23/11] Seleção: Ancelotti sob pressão após crise envolvendo Raphinha | r11\n\n-- Lance! (2) --\n[23/11] Corinthians disputa reforço com Botafogo e Grêmio | r12\n[23/11] Boca vence o Atlético-MG e conquista a Sul-Americana | r13\n\n-- Trivela (1) --\n[23/11] Palmeiras pensa 2027 e além da Era Leila | r14\n\n-- CNN Brasil (1) --\n[23/11] MP-SP pode pedir intervenção judicial no Corinthians | r15\n\n-- Terra (1) --\n[23/11] Neymar vence torneio de poker em São Paulo e fatura R$ 380 mil | r16\n\n### CLUBE: CORINTHIANS (5) — UOL e concorrência ###\n[UOL 23/11] Corinthians encara semana de eleição e de luta contra o rebaixamento | r1\n[ge 23/11] Corinthians tem transfer ban e dívida de R$ 28 milhões com o Cuiabá | r4\n[ge 23/11] Gabriel Paulista sofre nova lesão e desfalca o Corinthians | r5\n[ESPN 23/11] André Castro promete proposta bilionária em eleição do Corinthians | r9\n[Lance! 23/11] Corinthians disputa reforço com Botafogo e Grêmio | r12\n[CNN Brasil 23/11] MP-SP pode pedir intervenção judicial no Corinthians | r15\n\n### SELEÇÃO (1) — UOL e concorrência ###\n[ESPN 23/11] Seleção: Ancelotti sob pressão após crise envolvendo Raphinha | r11"
+  "dossie": "### NOSSO VEÍCULO — UOL (3) ###\n[UOL 23/11] Corinthians encara semana de eleição e de luta contra o rebaixamento | r1\n[UOL 23/11] Flamengo é campeão brasileiro na casa do Palmeiras | r2\n[UOL 23/11] Santos recebe Grêmio no Morumbis em jogo que vale o Z-4 | r3\n\n### CONCORRÊNCIA (por veículo, maiores primeiro) ###\n\n-- ge (5) --\n[23/11] Corinthians tem transfer ban e dívida de R$ 28 milhões com o Cuiabá | r4\n[23/11] Gabriel Paulista sofre nova lesão e desfalca o Corinthians até o fim do Brasileirão | r5\n[23/11] Flamengo goleia e confirma o título brasileiro | r6\n[23/11] Palmeiras mira 2027 com renovações e apaga da Era Leila; Endrick volta ao radar | r7\n[23/11] Santos finaliza preparação para enfrentar o Grêmio na luta contra a queda | r8\n\n-- ESPN (3) --\n[23/11] André Castro promete proposta bilionária em eleição do Corinthians | r9\n[23/11] São Paulo quer troca de jogadores com o Flamengo na janela | r10\n[23/11] Seleção: Ancelotti sob pressão após crise envolvendo Raphinha | r11\n\n-- Lance! (2) --\n[23/11] Corinthians disputa reforço com Botafogo e Grêmio | r12\n[23/11] Boca vence o Atlético-MG e conquista a Sul-Americana | r13\n\n-- Trivela (1) --\n[23/11] Palmeiras pensa 2027 e além da Era Leila | r14\n\n-- CNN Brasil (1) --\n[23/11] MP-SP pode pedir intervenção judicial no Corinthians | r15\n\n-- Terra (1) --\n[23/11] Neymar vence torneio de poker em São Paulo e fatura R$ 380 mil | r16\n\n### CLUBE: CORINTHIANS (5) — UOL e concorrência ###\n[UOL 23/11] Corinthians encara semana de eleição e de luta contra o rebaixamento | r1\n[ge 23/11] Corinthians tem transfer ban e dívida de R$ 28 milhões com o Cuiabá | r4\n[ge 23/11] Gabriel Paulista sofre nova lesão e desfalca o Corinthians | r5\n[ESPN 23/11] André Castro promete proposta bilionária em eleição do Corinthians | r9\n[Lance! 23/11] Corinthians disputa reforço com Botafogo e Grêmio | r12\n[CNN Brasil 23/11] MP-SP pode pedir intervenção judicial no Corinthians | r15\n\n### SELEÇÃO (1) — UOL e concorrência ###\n[ESPN 23/11] Seleção: Ancelotti sob pressão após crise envolvendo Raphinha | r11",
+  "emalta": {
+    "quando": "exemplo — tarde de Data Fifa",
+    "assuntos": [
+      {
+        "entidade":"Gabriel Bontempo","origem":"descoberta","temperatura":"quente",
+        "uol":{"status":"nao_localizado","link":""},
+        "sinais":{"busca":{"presente":true,"volume":"500+"},"imprensa":{"veiculos":12,"horas":6}},
+        "manchetes":[
+          {"veiculo":"ge","titulo":"Gabriel Bontempo, do Santos, deixa amistoso da Seleção com dores no quadril","url":"https://ge.globo.com/selecao-brasileira/noticia/2026/11/23/bontempo-dores-quadril.ghtml"},
+          {"veiculo":"Lance!","titulo":"Bontempo, do Santos, deixa o campo lesionado em jogo do Brasil","url":"https://www.lance.com.br/selecao-brasileira/bontempo-lesao-amistoso.html"},
+          {"veiculo":"Jornal da Orla","titulo":"Gabriel Bontempo é substituído com dores e preocupa torcida do Santos","url":"https://www.jornaldaorla.com.br/esportes/bontempo-dores-santos"}
+        ]
+      },
+      {
+        "entidade":"Palmeiras","origem":"lista","temperatura":"quente",
+        "uol":{"status":"ja_deu","link":"https://www.uol.com.br/esporte/futebol/ultimas-noticias/2026/11/23/palmeiras-planejamento-2027.htm"},
+        "sinais":{"busca":{"presente":true,"volume":"200+"},"imprensa":{"veiculos":45,"horas":6}},
+        "manchetes":[
+          {"veiculo":"ESPN","titulo":"Palmeiras pensa 2027 e além da Era Leila","url":"https://www.espn.com.br/futebol/palmeiras/artigo/2026/11/23/alem-da-era-leila"},
+          {"veiculo":"ge","titulo":"Como foram os paraguaios do Palmeiras na Data Fifa","url":"https://ge.globo.com/futebol/times/palmeiras/noticia/2026/11/23/paraguaios-data-fifa.ghtml"}
+        ]
+      },
+      {
+        "entidade":"Flamengo","origem":"lista","temperatura":"morno",
+        "uol":{"status":"ja_deu","link":"https://www.uol.com.br/esporte/colunas/rodrigo-mattos/2026/11/23/flamengo-cenario-pos-bet.htm"},
+        "sinais":{"busca":{"presente":false,"volume":""},"imprensa":{"veiculos":44,"horas":6}},
+        "manchetes":[
+          {"veiculo":"O Globo","titulo":"Flamengo terá força máxima antes de enfrentar o Palmeiras","url":"https://oglobo.globo.com/esportes/flamengo-forca-maxima.ghtml"},
+          {"veiculo":"UOL","titulo":"'Flamengo terá que cortar na carne': Rodrigo Mattos explica cenário pós-bet","url":"https://www.uol.com.br/esporte/colunas/rodrigo-mattos/2026/11/23/flamengo-cenario-pos-bet.htm"}
+        ]
+      }
+    ]
+  }
 }
 </script>
 
 <script>
 (function(){
-  var SIS = [
+  var D = JSON.parse(document.getElementById("dados").textContent);
+  var mapa = D.mapa;
+
+  // ---------- prompts ----------
+  var SIS_RONDA = [
     "Você é editor-chefe de esporte do UOL. A partir do dossiê do dia, monte a lista do que o UOL precisa CORRER ATRÁS hoje.",
     "No dossiê, o bloco UOL é o nosso veículo; os outros (ge, ESPN, Lance!, Terra, CNN Brasil, Trivela) são concorrência.",
     "Cada item do dossiê termina com um código (ex.: r4). Para citar uma matéria, use o código EXATO no campo \"ref\"/\"uolRef\". NUNCA escreva o código no texto que o leitor vê (título, resumo, porque, apurar, titulos, formatos). Item sem código não entra.",
-    "SEMPRE um card para cada um dos 5, nesta ordem: Corinthians, Flamengo, Palmeiras, São Paulo, Santos. Sem novidade relevante: prioridade \"baixa\", novidade false, resumo curto \"sem novidade da concorrência\". Depois, em \"outros\": seleção, mercado, tribunal, outro clube.",
-    "prioridade \"alta\"/\"media\"/\"baixa\" conforme importância. Em alta e média, preencha porque, concorrencia (com o código ref) e apurar; em baixa, só o resumo.",
+    "SEMPRE um card para cada um dos 5, nesta ordem: Corinthians, Flamengo, Palmeiras, São Paulo, Santos. Sem novidade relevante: prioridade \"baixa\", novidade false, resumo curto. Depois, em \"outros\": seleção, mercado, tribunal, outro clube.",
+    "prioridade \"alta\"/\"media\"/\"baixa\". Em alta e média, preencha porque, concorrencia (com o código ref) e apurar; em baixa, só o resumo.",
     "Régua do \"apurar\" (sugestão ruim é pior que nenhuma): É PROIBIDO o óbvio que a redação já faria (\"repercutir\", \"ouvir o outro lado\", \"confirmar com o clube\"). Cada item é um desdobramento CONCRETO. Varra os ângulos e traga só os que rendem: Dinheiro (quanto, que caixa, que cláusula); Mercado (quem lucra/perde); Número (dado que vira pauta); Tribunal/Regra (STJD, CBF, cláusula); História (já aconteceu, como foi); Gente (jogador, torcida, dirigente); Impacto (escalação, título, reta final); Risco (crise, punição).",
-    "Em alta e média, inclua também \"porque\" (1 linha: o fato novo que justifica), \"titulos\" (2 a 3 títulos prontos de até 75 caracteres, sem clickbait; se houver aspa forte, use-a) e \"formatos\" (1 a 3 oportunidades além do texto: flash/carrossel quando há lista, número ou regra nova; vídeo autoral quando há história ou bastidor; coluna; programa — só as que rendem).",
+    "Em alta e média, inclua também \"porque\" (1 linha: o fato novo), \"titulos\" (2 a 3 títulos prontos de até 75 caracteres, sem clickbait; se houver aspa forte, use-a) e \"formatos\" (1 a 3 oportunidades além do texto: flash/carrossel quando há lista, número ou regra nova; vídeo autoral quando há história ou bastidor; coluna; programa — só as que rendem).",
     "Responda APENAS JSON válido, sem comentário:",
     '{"clubes":[{"clube":"","prioridade":"","novidade":true,"titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"outros":[{"tema":"","prioridade":"","titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"placar":""}'
   ].join("\n");
 
-  var D = JSON.parse(document.getElementById("dados").textContent);
-  var mapa = D.mapa;
-  document.getElementById("nfontes").textContent = Object.keys(mapa).length;
-  document.getElementById("quando").textContent = D.quando;
+  var SIS_ALTA = [
+    "Você é pauteiro-chefe do UOL Esporte. Recebe assuntos EM ALTA (manchetes da concorrência + sinais de busca e imprensa) e escreve, usando SOMENTE as manchetes e números dados, sem inventar fato, data, cargo, idade ou clube. Sem linha fina.",
+    "Para cada assunto (pelo índice i) responda:",
+    "\"titulo\" (até 12 palavras, direto e jornalístico);",
+    "\"por_que\" (1 frase até 20 palavras citando os sinais; se o assunto tiver só busca OU só imprensa, comece com \"Sinal fraco:\");",
+    "\"correr_atras\" (2 a 4 desdobramentos CONCRETOS que a redação deve perseguir hoje — cada um uma pauta de verdade).",
+    "Régua (vale ouro): É PROIBIDO o óbvio — nada de \"confirmar com o clube\", \"acompanhar\", \"ouvir o outro lado\". Puxe ângulos que rendem, nomeando: Dinheiro, Mercado, Número, Tribunal/Regra, História, Gente, Impacto, Risco.",
+    "Responda APENAS JSON válido: {\"cards\":[{\"i\":0,\"titulo\":\"\",\"por_que\":\"\",\"correr_atras\":[\"\"]}]}"
+  ].join("\n");
 
+  // ---------- helpers ----------
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-  // tira códigos ref (r42) que o modelo tenha deixado no texto visível
   function scrub(s){return typeof s==="string"? s.replace(/\s*\(?\br\d+\b\)?/g,"").replace(/\s{2,}/g," ").replace(/\s([,.;:])/g,"$1").trim() : (s||"")}
   function url(ref){return mapa[String(ref||"").trim()]||""}
   function okUrl(u){return typeof u==="string" && u.indexOf("https://")===0}
 
+  // ---------- render: ronda ----------
   function concHTML(arr){
-    var out=(arr||[]).map(function(c){
+    return (arr||[]).map(function(c){
       var u=url(c.ref), oque=scrub(c.oque);
-      var label='<span class="v">'+esc(c.veiculo||"")+'</span>'+esc(oque|| "")
-      return okUrl(u)? '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+label+'</a>' : (oque?'<span>'+label+'</span>':"")
+      var label='<span class="v">'+esc(c.veiculo||"")+'</span>'+esc(oque||"");
+      return okUrl(u)? '<a href="'+esc(u)+'" target="_blank" rel="noopener">'+label+'</a>' : (oque?'<span>'+label+'</span>':"");
     }).filter(Boolean).join("");
-    return out
   }
-  function uolHTML(item){
-    var u=url(item.uolRef);
-    if(item.uolDeu && okUrl(u)) return '<div class="uol sim"><a href="'+esc(u)+'" target="_blank" rel="noopener">UOL já deu — ver matéria ↗</a></div>';
+  function uolRonda(it){
+    var u=url(it.uolRef);
+    if(it.uolDeu && okUrl(u)) return '<div class="uol sim"><a href="'+esc(u)+'" target="_blank" rel="noopener">UOL já deu — ver matéria ↗</a></div>';
     return '<div class="uol nao">Não localizado no UOL — conferir</div>';
   }
-  function card(it, nome){
+  function cardRonda(it, nome){
     var pr=(it.prioridade||"baixa"); var cls=pr==="alta"?"alta":pr==="media"?"media":"baixa";
     var chip=pr==="alta"?"c-alta":pr==="media"?"c-media":"c-baixa";
     var h='<div class="card '+cls+'"><span class="chip '+chip+'">'+esc(pr)+'</span>'
@@ -167,63 +225,111 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     if(it.titulo) h+='<h3>'+esc(scrub(it.titulo))+'</h3>';
     if(it.resumo) h+='<p class="resumo">'+esc(scrub(it.resumo))+'</p>';
     if(it.porque) h+='<p class="porque"><b>Por quê:</b> '+esc(scrub(it.porque))+'</p>';
-    h+=uolHTML(it);
+    h+=uolRonda(it);
     if(it.apurar&&it.apurar.length) h+='<div class="rot">Correr atrás</div><ul class="ap">'+it.apurar.map(function(a){return '<li>'+esc(scrub(a))+'</li>'}).join("")+'</ul>';
     if(it.titulos&&it.titulos.length) h+='<div class="rot">Títulos prontos</div><ul class="tits">'+it.titulos.map(function(t){return '<li>'+esc(scrub(t))+'</li>'}).join("")+'</ul>';
-    if(it.formatos&&it.formatos.length){h+='<div class="rot">Formatos</div>'+it.formatos.map(function(f){return '<p class="fmt">• '+esc(scrub(f))+'</p>'}).join("")}
+    if(it.formatos&&it.formatos.length) h+='<div class="rot">Formatos</div>'+it.formatos.map(function(f){return '<p class="fmt">• '+esc(scrub(f))+'</p>'}).join("");
     var conc=concHTML(it.concorrencia);
     if(conc) h+='<div class="rot">A concorrência deu</div><div class="conc">'+conc+'</div>';
     return h+'</div>';
   }
-  function render(r){
-    var out=document.getElementById("saida"); var h="";
+  function renderRonda(r){
+    var h="";
     if(r.placar) h+='<div class="placar"><b>Placar do dia:</b> '+esc(scrub(r.placar))+'</div>';
     h+='<div class="secao-tit">Correr atrás — por clube</div>';
-    (r.clubes||[]).forEach(function(c){h+=card(c, c.clube||"")});
-    if(r.outros&&r.outros.length){h+='<div class="secao-tit">Outros assuntos</div>';r.outros.forEach(function(o){h+=card(o, o.tema||"")})}
-    out.innerHTML=h;
+    (r.clubes||[]).forEach(function(c){h+=cardRonda(c, c.clube||"")});
+    if(r.outros&&r.outros.length){h+='<div class="secao-tit">Outros assuntos</div>';r.outros.forEach(function(o){h+=cardRonda(o, o.tema||"")})}
+    document.getElementById("saida").innerHTML=h;
   }
 
-  var btn=document.getElementById("btn"), estado=document.getElementById("estado"), saida=document.getElementById("saida");
-  var sampleFn=null, ctl=null;
+  // ---------- render: em alta ----------
+  function uolAlta(a){
+    var s=a.uol&&a.uol.status, u=a.uol&&a.uol.link;
+    if(s==="ja_deu"&&okUrl(u)) return '<div class="uol sim"><a href="'+esc(u)+'" target="_blank" rel="noopener">UOL já deu — ver matéria ↗</a></div>';
+    if(s==="fraco") return '<div class="uol leve">UOL deu de leve — vale aprofundar</div>';
+    return '<div class="uol nao">Não localizado no UOL — conferir</div>';
+  }
+  function cardAlta(a, texto){
+    var cls=a.temperatura==="quente"?"alta":"media", chip=a.temperatura==="quente"?"c-alta":"c-media";
+    var b=a.sinais.busca, im=a.sinais.imprensa;
+    var h='<div class="card '+cls+'"><span class="chip '+chip+'">'+esc(a.temperatura)+'</span>'
+      + (a.origem==="descoberta"?'<span class="chip c-novo">novo</span>':'')
+      + '<span class="clube">'+esc(a.entidade)+'</span>';
+    if(texto.titulo) h+='<h3>'+esc(scrub(texto.titulo))+'</h3>';
+    if(texto.por_que) h+='<p class="porque">'+esc(scrub(texto.por_que))+'</p>';
+    h+='<div class="sinais">Busca: '+(b.presente?esc(b.volume||"sim"):"não")+' · Imprensa: '+esc(im.veiculos)+' veículos/'+esc(im.horas)+'h</div>';
+    h+=uolAlta(a);
+    if(texto.correr_atras&&texto.correr_atras.length) h+='<div class="rot">Correr atrás</div><ul class="ap">'+texto.correr_atras.map(function(c){return '<li>'+esc(scrub(c))+'</li>'}).join("")+'</ul>';
+    var manch=(a.manchetes||[]).map(function(m){
+      var label='<span class="v">'+esc(m.veiculo)+'</span>'+esc(m.titulo);
+      return okUrl(m.url)? '<a href="'+esc(m.url)+'" target="_blank" rel="noopener">'+label+'</a>' : '<span>'+label+'</span>';
+    }).join("");
+    if(manch) h+='<div class="rot">A concorrência deu</div><div class="conc">'+manch+'</div>';
+    return h+'</div>';
+  }
+  function renderAlta(cards){
+    var porI={}; (cards||[]).forEach(function(c){porI[c.i]=c});
+    var h='<div class="secao-tit">Em alta agora</div>';
+    D.emalta.assuntos.forEach(function(a,i){h+=cardAlta(a, porI[i]||{})});
+    document.getElementById("saida").innerHTML=h;
+  }
+
+  // ---------- modelo + sample ----------
+  var MODELOS={haiku:{id:"claude-haiku-5-5",tier:"quick",nome:"Haiku"},sonnet:{id:"claude-sonnet-5-5",tier:"default",nome:"Sonnet"}};
+  function modeloSel(){return MODELOS[document.getElementById("modelo").value]||MODELOS.haiku}
+
+  var sampleFn=null, rodando=false, ctl=null;
+  var btnR=document.getElementById("btnRonda"), btnA=document.getElementById("btnAlta"),
+      estado=document.getElementById("estado"), saida=document.getElementById("saida");
+
   function copyErro(code){
     return {
-      not_granted:"Você não liberou o Claude para esta página — sem isso a ronda não roda.",
+      not_granted:"Você não liberou o Claude para esta página — sem isso não dá para gerar.",
       sampling_disabled:"O Claude não está disponível nesta conta.",
-      rate_limited:"Você atingiu o limite de uso do Claude por ora. Tente de novo mais tarde.",
-      session_expired:"Sua sessão expirou — entre de novo no Claude e recarregue.",
-      invalid_json:"O modelo não devolveu um formato válido. Tente gerar de novo.",
+      rate_limited:"Limite de uso atingido por ora. Tente de novo mais tarde.",
+      session_expired:"Sua sessão expirou — entre de novo e recarregue.",
+      invalid_json:"O modelo não devolveu um formato válido. Tente de novo.",
       refused:"O Claude recusou esta geração.",
       empty_completion:"Veio vazio. Tente de novo.",
-      upstream_error:"Falha passageira na conexão. Tente de novo."
+      upstream_error:"Falha passageira. Tente de novo."
     }[code] || ("Não deu para gerar ("+esc(code||"erro")+").");
+  }
+  function setBusy(b){rodando=b;btnR.disabled=b;btnA.disabled=b;}
+
+  async function gerar(kind){
+    if(!sampleFn || rodando) return;
+    setBusy(true); saida.innerHTML="";
+    var m=modeloSel();
+    estado.innerHTML='<span class="pensando"><span class="pulso"></span>Pensando… montando '+(kind==="ronda"?"a ronda":"o em alta")+' com '+esc(m.nome)+'.</span>';
+    ctl=new AbortController();
+    try{
+      var prompt, r;
+      if(kind==="ronda"){
+        prompt = SIS_RONDA + "\n\nDossiê:\n" + D.dossie + "\n\nResponda só o JSON pedido.";
+      }else{
+        var compact = D.emalta.assuntos.map(function(a,i){
+          return {i:i, entidade:a.entidade, temperatura:a.temperatura,
+                  sinais:a.sinais, manchetes:a.manchetes.map(function(m){return m.veiculo+": "+m.titulo})};
+        });
+        prompt = SIS_ALTA + "\n\nAssuntos:\n" + JSON.stringify(compact) + "\n\nResponda só o JSON pedido.";
+      }
+      r = await sampleFn.json(prompt, {model:m.id, modelTier:m.tier, signal:ctl.signal});
+      if(kind==="ronda") renderRonda(r); else renderAlta(r.cards||[]);
+      estado.innerHTML='<span style="color:var(--ok)">✓ '+(kind==="ronda"?"Ronda":"Em alta")+' · modelo '+esc(m.nome)+'</span>';
+    }catch(e){
+      estado.innerHTML='<span class="aviso">'+copyErro(e&&e.code)+'</span>';
+    }finally{ setBusy(false); }
   }
 
   (async function init(){
     try{ sampleFn = window.claude && claude.use ? await claude.use("sample") : null; }catch(e){ sampleFn=null; }
     if(!sampleFn){
-      btn.disabled=true;
-      estado.innerHTML='<span class="aviso" style="display:inline-block">Esta página só gera a ronda dentro do Claude (app ou claude.ai). Fora dali, o botão fica inativo.</span>';
+      setBusy(true);
+      estado.innerHTML='<span class="aviso">Esta página gera a ronda dentro do Claude (app ou claude.ai). Fora dali, os botões ficam inativos.</span>';
     }
   })();
 
-  btn.addEventListener("click", async function(){
-    if(!sampleFn) return;
-    btn.disabled=true; saida.innerHTML="";
-    estado.innerHTML='<span class="pensando"><span class="pulso"></span>Pensando… o Claude está lendo o dossiê e montando a ronda (pode pedir permissão na 1ª vez).</span>';
-    ctl=new AbortController();
-    try{
-      var r = await sampleFn.json(SIS + "\n\nDossiê:\n" + D.dossie + "\n\nResponda só o JSON pedido.", {
-        modelTier:"quick", signal:ctl.signal,
-        onText:function(){ /* mantém o 'Pensando…' até vir o JSON final */ }
-      });
-      render(r);
-      estado.innerHTML='<span style="color:var(--ok)">✓ Ronda gerada na sua conta Claude (modelo rápido). Nenhuma chave de API foi usada.</span>';
-    }catch(e){
-      estado.innerHTML='<span class="aviso" style="display:inline-block">'+copyErro(e&&e.code)+'</span>';
-    }finally{
-      btn.disabled=false;
-    }
-  });
+  btnR.addEventListener("click", function(){gerar("ronda")});
+  btnA.addEventListener("click", function(){gerar("alta")});
 })();
 </script>
