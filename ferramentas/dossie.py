@@ -18,6 +18,8 @@ import editor
 import emalta
 from tendencias import BRT, agora, cifrar
 
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 def dossie_de(itens_dia):
     texto, mapa = editor.dossie(itens_dia)
@@ -53,7 +55,7 @@ def main():
         "falhas": falhas[:8],
     }
     json.dump(cifrar(json.dumps(pacote, ensure_ascii=False)),
-              open(os.path.join(editor.RAIZ, "dossie.json"), "w", encoding="utf-8"))
+              open(os.path.join(RAIZ, "dossie.json"), "w", encoding="utf-8"))
     print(f"dossie.json gravado | hoje {hoje} | correr {len(correr['mapa'])} refs | "
           f"balanço {[b['data'] for b in balanco]} | em alta {len(assuntos)} assuntos | falhas {len(falhas)}")
 
