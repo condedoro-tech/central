@@ -97,7 +97,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   <header>
     <div class="eyebrow">Radar · protótipo</div>
     <h1>Ronda do dia</h1>
-    <p class="sub">A ronda e o em alta do dia aparecem ao abrir; você também pode gerar a sua versão na hora, no modelo que quiser. Protótipo: ainda sobre dados de exemplo.</p>
+    <p class="sub">A ronda, o balanço e o em alta do dia aparecem ao abrir, atualizados toda manhã. Você também pode gerar a sua própria versão na hora, no modelo que quiser.</p>
   </header>
 
   <div class="painel">
@@ -118,7 +118,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
 
   <div id="saida"><div class="vazio">Escolha o modelo e gere a <b>ronda</b> (o que correr atrás por clube) ou o <b>em alta</b> (o que está esquentando agora).</div></div>
 
-  <p class="nota" id="nota">Dossiê de exemplo embutido — no uso real, cada bloco vem da coleta do dia.</p>
+  <p class="nota" id="nota">Atualizado automaticamente nas manhãs de dias úteis. Os botões geram uma nova versão sobre o material do dia.</p>
 </div>
 
 <script id="dados" type="application/json">
@@ -453,6 +453,9 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
         db.doc("dia/ronda").onSnapshot(function(s){ baseline.ronda=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
         db.doc("dia/balanco").onSnapshot(function(s){ baseline.balanco=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
         db.doc("dia/emalta").onSnapshot(function(s){ baseline.emalta=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
+        // material do dia para os botões pessoais (substitui o exemplo embutido)
+        db.doc("dia/dossie").get().then(function(s){ if(s&&s.exists){var v=s.data(); if(v.dossie)D.dossie=v.dossie; if(v.emalta)D.emalta={assuntos:v.emalta};} }).catch(function(){});
+        db.doc("dia/dossie_mapa").get().then(function(s){ if(s&&s.exists){var v=s.data(); if(v.mapa)mapa=v.mapa;} }).catch(function(){});
       }catch(e){}
     }
   })();

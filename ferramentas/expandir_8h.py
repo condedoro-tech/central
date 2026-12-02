@@ -103,8 +103,25 @@ def main():
     json.dump({"geradoEm": geradoEm, "modelo": em.get("modelo", ""), "assuntos": assuntos},
               open(os.path.join(outdir, "dia_emalta.json"), "w", encoding="utf-8"), ensure_ascii=False)
 
+    # dossiê para os BOTÕES PESSOAIS: texto do correr + sinais do em alta (schema do artefato, sem o texto),
+    # e o mapa de links num doc à parte (o conjunto não cabe num doc só de 256 KB).
+    em_pagina = []
+    for a in em_assuntos:
+        im = a["sinais"]["imprensa"]
+        em_pagina.append({
+            "entidade": a["entidade"], "origem": a.get("origem", "lista"), "temperatura": a["temperatura"],
+            "uol": {"status": a["uol"]["status"], "link": (a["uol"].get("links") or [""])[0]},
+            "sinais": {"busca": a["sinais"]["busca"],
+                       "imprensa": {"veiculos": im.get("veiculos_distintos", 0), "horas": im.get("janela_horas", 0)}},
+            "manchetes": [{"veiculo": m["veiculo"], "titulo": m["titulo"], "url": m["url"]} for m in a.get("manchetes", [])[:5]],
+        })
+    json.dump({"dossie": doss["correr"]["dossie"], "emalta": em_pagina},
+              open(os.path.join(outdir, "dia_dossie.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    json.dump({"mapa": correr_mapa}, open(os.path.join(outdir, "dia_dossie_mapa.json"), "w", encoding="utf-8"), ensure_ascii=False)
+
     print(f"ok | ronda {len(r['clubes'])} clubes + {len(r['outros'])} outros | "
-          f"balanço {sum(len(d['assuntos']) for d in b.get('dias', []))} assuntos | em alta {len(assuntos)} assuntos")
+          f"balanço {sum(len(d['assuntos']) for d in b.get('dias', []))} assuntos | em alta {len(assuntos)} assuntos | "
+          f"dossiê pessoal {len(doss['correr']['mapa'])} refs")
 
 
 if __name__ == "__main__":

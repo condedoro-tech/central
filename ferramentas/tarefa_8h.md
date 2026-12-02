@@ -38,6 +38,8 @@ Artefato: `https://claude.ai/artifact/LHxrYJSYHuzLmGsnMUQsfF`. Com a ferramenta 
 - `set` coleção `dia`, doc `ronda`, a partir de `final/dia_ronda.json`.
 - `set` coleção `dia`, doc `balanco`, a partir de `final/dia_balanco.json`.
 - `set` coleção `dia`, doc `emalta`, a partir de `final/dia_emalta.json`.
+- `set` coleção `dia`, doc `dossie`, a partir de `final/dia_dossie.json` (material para os botões pessoais).
+- `set` coleção `dia`, doc `dossie_mapa`, a partir de `final/dia_dossie_mapa.json` (mapa de links; doc à parte por causa do tamanho).
 
 ## 6. Pare
 Não publique nada, não faça commit, não mexa em mais nada. Se algum passo falhar, relate o erro e pare — não deixe o banco pela metade (prefira gravar os três juntos, em lote, quando possível).
