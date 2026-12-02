@@ -68,6 +68,7 @@ button.gerar:disabled{opacity:.5;cursor:default}
   border-radius:4px;padding:2px 7px;margin-right:7px;border:1px solid}
 .c-alta{color:var(--alta);border-color:var(--alta)}.c-media{color:var(--media);border-color:var(--media)}
 .c-baixa{color:var(--dim);border-color:var(--line)}.c-novo{color:var(--az);border-color:var(--az)}
+.c-ok{color:var(--ok);border-color:var(--ok)}.c-az{color:var(--az);border-color:var(--az)}
 .card .clube{font:700 1.05rem/1.2 "Space Grotesk",sans-serif}
 .card h3{font-size:1.12rem;margin:9px 0 3px;line-height:1.25}
 .card .resumo{color:var(--mut);font-size:.92rem;margin:0 0 4px}
@@ -283,7 +284,39 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     document.getElementById("saida").innerHTML=h;
   }
 
+  // ---------- render: balanço ----------
+  function veredChip(v){
+    var s=(v||"").toLowerCase();
+    if(s.indexOf("lider")>=0) return "c-ok";
+    if(s.indexOf("furo")>=0) return "c-media";
+    if(s.indexOf("atr")>=0) return "c-alta";
+    return "c-az";
+  }
+  function cardBalanco(a){
+    var h='<div class="card"><span class="chip '+veredChip(a.veredito)+'">'+esc(a.veredito||"")+'</span>';
+    if(a.titulo) h+='<h3>'+esc(scrub(a.titulo))+'</h3>';
+    if(a.resumo) h+='<p class="resumo">'+esc(scrub(a.resumo))+'</p>';
+    if(a.comentario) h+='<p class="porque">'+esc(scrub(a.comentario))+'</p>';
+    if(a.uolDeu&&okUrl(a.uolUrl)) h+='<div class="uol sim"><a href="'+esc(a.uolUrl)+'" target="_blank" rel="noopener">UOL deu — ver matéria ↗</a></div>';
+    else h+='<div class="uol nao">UOL não localizado neste assunto</div>';
+    var conc=(a.concorrentes||[]).map(function(c){return okUrl(c.url)?'<a href="'+esc(c.url)+'" target="_blank" rel="noopener"><span class="v">'+esc(c.veiculo||"")+'</span>ver matéria ↗</a>':''}).filter(Boolean).join("");
+    if(conc) h+='<div class="rot">Concorrência</div><div class="conc">'+conc+'</div>';
+    return h+'</div>';
+  }
+
   // ---------- texto p/ copiar ----------
+  function txtBalanco(bq){
+    var L=["BALANÇO — UOL × concorrência",""];
+    (bq.dias||[]).forEach(function(dia){
+      L.push("["+(dia.data||"")+"]"+(dia.placar?" Placar: "+scrub(dia.placar):""));
+      (dia.assuntos||[]).forEach(function(a){
+        L.push("- ["+(a.veredito||"")+"] "+scrub(a.titulo||""));
+        if(a.comentario) L.push("  "+scrub(a.comentario));
+      });
+      L.push("");
+    });
+    return L.join("\n").trim();
+  }
   function blocoRonda(it, nome){
     var L=["["+String(it.prioridade||"").toUpperCase()+"] "+nome+(it.titulo?" — "+scrub(it.titulo):"")];
     if(it.porque)L.push("Por quê: "+scrub(it.porque));
@@ -326,8 +359,8 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   function modeloSel(){return MODELOS[document.getElementById("modelo").value]||MODELOS.haiku}
 
   var sampleFn=null, rodando=false, ctl=null, lastText="", viewing="baseline";
-  var baseline={ronda:null, emalta:null};
-  function temBaseline(){return !!(baseline.ronda||baseline.emalta)}
+  var baseline={ronda:null, balanco:null, emalta:null};
+  function temBaseline(){return !!(baseline.ronda||baseline.balanco||baseline.emalta)}
   var btnR=document.getElementById("btnRonda"), btnA=document.getElementById("btnAlta"),
       estado=document.getElementById("estado"), saida=document.getElementById("saida"),
       toolbar=document.getElementById("toolbar"), btnCopiar=document.getElementById("btnCopiar"),
@@ -387,6 +420,13 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
       (rq.clubes||[]).forEach(function(c){h+=cardRonda(c, c.clube||"")});
       if(rq.outros&&rq.outros.length){h+='<div class="secao-tit">Outros assuntos</div>';rq.outros.forEach(function(o){h+=cardRonda(o,o.tema||"")})}
     }
+    if(baseline.balanco){
+      (baseline.balanco.dias||[]).forEach(function(dia){
+        h+='<div class="secao-tit">Balanço — '+esc(dia.data||"")+' · UOL × concorrência</div>';
+        if(dia.placar) h+='<div class="placar"><b>Placar:</b> '+esc(scrub(dia.placar))+'</div>';
+        (dia.assuntos||[]).forEach(function(a){h+=cardBalanco(a)});
+      });
+    }
     if(baseline.emalta){
       var eq=baseline.emalta; var meta2=[eq.geradoEm,eq.modelo].filter(Boolean).join(" · ");
       h+='<div class="secao-tit">Em alta do dia</div>'+(meta2?'<div class="deldia">gerado '+esc(meta2)+'</div>':'');
@@ -395,6 +435,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     saida.innerHTML = h || '<div class="vazio">Ainda sem a versão do dia. Gere a sua agora, no modelo que quiser.</div>';
     var L=[];
     if(baseline.ronda) L.push(txtRonda(baseline.ronda, baseline.ronda.modelo||""));
+    if(baseline.balanco) L.push(txtBalanco(baseline.balanco));
     if(baseline.emalta){var porI={};(baseline.emalta.assuntos||[]).forEach(function(a,i){porI[i]={titulo:a.titulo,por_que:a.por_que,correr_atras:a.correr_atras}});L.push(txtAlta(baseline.emalta.assuntos,porI,baseline.emalta.modelo||""))}
     lastText=L.join("\n\n"); toolbar.hidden=!lastText;
   }
@@ -410,6 +451,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     if(db){
       try{
         db.doc("dia/ronda").onSnapshot(function(s){ baseline.ronda=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
+        db.doc("dia/balanco").onSnapshot(function(s){ baseline.balanco=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
         db.doc("dia/emalta").onSnapshot(function(s){ baseline.emalta=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
       }catch(e){}
     }
