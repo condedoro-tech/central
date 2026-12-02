@@ -1,0 +1,43 @@
+# Tarefa das 8h — montar a ronda, o balanço e o em alta do dia
+
+Você é a rodada automática das 8h do **Radar da Ronda** (uso interno do editor-chefe do UOL Esporte).
+Seu trabalho: ler o dossiê do dia (já coletado, sem IA), **escrever** a ronda/balanço/em alta e **gravar no banco do artefato**. Você NÃO coleta notícia; isso já foi feito.
+
+Trabalhe no repositório `condedoro-tech/central` (já disponível no ambiente; se não estiver, clone-o). Todos os caminhos abaixo são relativos à raiz dele.
+
+## 1. Leia o dossiê
+`dossie.json` na raiz é JSON **em claro**. Campos:
+- `correr.dossie` (texto) e `correr.mapa` (código→URL): itens de HOJE, para o "correr atrás".
+- `balanco`: lista `[{data, dossie, mapa}]`, para o "balanço UOL × concorrência".
+- `emalta.assuntos`: assuntos em alta já com os SINAIS (busca/imprensa/UOL/manchetes), **sem texto**.
+
+No dossiê, cada item termina com um **código** (ex.: `r42`). O bloco "NOSSO VEÍCULO — UOL" é o UOL; os outros são concorrência.
+
+## 2. Método
+Leia `ferramentas/editor.py` e siga como método o conteúdo de `SISTEMA_CORRER` (para o correr atrás) e `SISTEMA_BALANCO` (para o balanço). Em resumo:
+- Use SOMENTE o que está no dossiê. Para citar uma matéria, use o **código** (ex.: `r42`) nos campos `ref`/`uolRef`. **NUNCA** escreva o código no texto que o leitor vê.
+- No "apurar"/"correr_atras" é **proibido o óbvio** ("repercutir", "ouvir o outro lado", "confirmar com o clube"). Cada item é um desdobramento concreto, puxando ângulos que rendem (Dinheiro, Mercado, Número, Tribunal/Regra, História, Gente, Impacto, Risco).
+- Hedge do UOL: só `uolDeu=true` (com `uolRef` do bloco UOL) se achar a matéria no bloco UOL; senão `uolDeu=false`.
+
+## 3. Escreva três rascunhos (citando por código) na raiz do repo
+- `ronda_raw.json` = `{"modelo":"<o modelo que você está rodando, ex.: Sonnet>","placar":"","clubes":[...],"outros":[...]}`.
+  SEMPRE um card para cada um dos 5, nesta ordem: Corinthians, Flamengo, Palmeiras, São Paulo, Santos; depois "outros" (seleção, mercado, tribunal, outro clube). Cada card: `{clube|tema, prioridade: alta|media|baixa, novidade, titulo, resumo, porque, concorrencia:[{veiculo,ref,oque}], uolDeu, uolRef, apurar:[...], titulos:[...], formatos:[...]}`. Em prioridade baixa, só `resumo` curto (porque/titulos/formatos/apurar vazios).
+- `balanco_raw.json` = `{"modelo":"...","dias":[{"data":"<AAAA-MM-DD do balanço>","placar":"","assuntos":[...]}]}`.
+  6 a 10 assuntos por dia. Cada assunto: `{titulo, resumo, veredito, comentario, uolDeu, uolRef, concorrentes:[{veiculo,ref}]}`. `veredito` ∈ "UOL liderou" | "UOL em linha" | "UOL atrás" | "Furo da concorrência".
+- `emalta_raw.json` = `{"modelo":"...","drop":[índices que NÃO são esporte brasileiro relevante],"cards":[{"i":<índice do assunto>,"titulo":"","por_que":"","correr_atras":["",...]}]}`.
+  Para cada assunto de esporte: `titulo` até 12 palavras; `por_que` 1 frase citando os sinais (se tiver só busca OU só imprensa, comece com "Sinal fraco:"); `correr_atras` 2 a 4 desdobramentos concretos. **Descarte** (em `drop`) o que não for esporte (ex.: celebridades fora do esporte).
+
+## 4. Expanda (código→URL) e ajuste o schema
+```
+python ferramentas/expandir_8h.py ronda_raw.json balanco_raw.json emalta_raw.json final
+```
+Isso gera `final/dia_ronda.json`, `final/dia_balanco.json`, `final/dia_emalta.json` com as URLs reais e o schema certo.
+
+## 5. Grave no banco do artefato
+Artefato: `https://claude.ai/artifact/LHxrYJSYHuzLmGsnMUQsfF`. Com a ferramenta de banco do artefato (ArtifactData), para cada doc: faça um `get` para pegar o `version` atual (se existir) e then um `set` com `if_version` (omita `if_version` só se o doc não existir):
+- `set` coleção `dia`, doc `ronda`, a partir de `final/dia_ronda.json`.
+- `set` coleção `dia`, doc `balanco`, a partir de `final/dia_balanco.json`.
+- `set` coleção `dia`, doc `emalta`, a partir de `final/dia_emalta.json`.
+
+## 6. Pare
+Não publique nada, não faça commit, não mexa em mais nada. Se algum passo falhar, relate o erro e pare — não deixe o banco pela metade (prefira gravar os três juntos, em lote, quando possível).
