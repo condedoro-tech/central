@@ -1,8 +1,8 @@
 """Dossiê do dia — coleta SEM Claude (logo, sem chave de API).
 
-Produz dossie.json cifrado (como tendencias.json/editorial.json) para a tarefa das 8h montar
-a ronda e o em alta na conta do Claude. Aqui só junta a notícia e os sinais; o texto é o Claude
-que escreve depois.
+Produz dossie.json EM CLARO (só manchete pública + links + sinais, sem ecossistema nem segredo)
+para a tarefa das 8h montar a ronda e o em alta na conta do Claude. Aqui só junta a notícia e os
+sinais; o texto é o Claude que escreve depois. O resultado (a ronda) é que fica protegido, no artefato.
 
 Conteúdo do pacote:
 - correr : dossiê + mapa dos itens de HOJE (para o "correr atrás").
@@ -16,7 +16,7 @@ import os
 
 import editor
 import emalta
-from tendencias import BRT, agora, cifrar
+from tendencias import BRT, agora
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -54,8 +54,9 @@ def main():
         "emalta": {"assuntos": assuntos, "fontesForaDoAlcance": sorted(set(fontes))},
         "falhas": falhas[:8],
     }
-    json.dump(cifrar(json.dumps(pacote, ensure_ascii=False)),
-              open(os.path.join(RAIZ, "dossie.json"), "w", encoding="utf-8"))
+    # Em claro de propósito: só manchete pública + links + sinais (sem ecossistema, sem segredo),
+    # para a tarefa das 8h ler sem precisar de senha. O resultado (a ronda) é que fica protegido, no artefato.
+    json.dump(pacote, open(os.path.join(RAIZ, "dossie.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"dossie.json gravado | hoje {hoje} | correr {len(correr['mapa'])} refs | "
           f"balanço {[b['data'] for b in balanco]} | em alta {len(assuntos)} assuntos | falhas {len(falhas)}")
 
