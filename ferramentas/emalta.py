@@ -204,7 +204,20 @@ def redigir(assuntos):
 
 
 # ---------------------------------------------------------------- principal
-def montar():
+def descobrir_det(termos_sem_entidade):
+    """Descoberta DETERMINÍSTICA (sem Claude): vira candidato quem não é termo amplo; a imprensa valida depois."""
+    cand = []
+    for t in termos_sem_entidade[:20]:
+        nome = (t.get("termo") or "").strip()
+        if not nome or AMPLO.search(norm(nome)):
+            continue
+        cand.append({"nome": nome, "tipo": "descoberta", "aliases": [norm(nome)], "consulta": f'"{nome}"'})
+        if len(cand) >= CONFIG["max_novos"]:
+            break
+    return cand
+
+
+def montar(escrever=True):
     termos, erro_trends = trends_termos()
     fontes_fora = []
     if erro_trends:
@@ -212,7 +225,7 @@ def montar():
     candidatos = list(ENTIDADES)
     # descoberta: termos do Trends sem entidade fixa e que não são jogo
     sem_ent = [t for t in termos if not t["jogo"] and not any(casa_alias(e, t["termo"]) for e in ENTIDADES)]
-    candidatos += descobrir(sem_ent)
+    candidatos += (descobrir(sem_ent) if escrever else descobrir_det(sem_ent))
 
     assuntos = []
     for ent in candidatos:
@@ -250,7 +263,7 @@ def montar():
     assuntos.sort(key=lambda a: (ordem_temp[a["temperatura"]], ordem_uol[a["uol"]["status"]],
                                  -a["sinais"]["imprensa"]["veiculos_distintos"]))
     assuntos = assuntos[:CONFIG["max_cards"]]
-    if assuntos:
+    if assuntos and escrever:
         redigir(assuntos)
     # joga fora o que o Haiku não conseguiu identificar pelas manchetes
     assuntos = [a for a in assuntos if not str(a.get("titulo", "")).lower().startswith("assunto não identificado")]

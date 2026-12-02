@@ -1,0 +1,55 @@
+# Dossiê do dia — coleta SEM Claude (sem chave de API).
+# Roda ~7h30 (antes da geração das 8h). Junta a notícia e os sinais e grava dossie.json cifrado.
+# A tarefa agendada do Claude lê esse arquivo às 8h para montar a ronda e o em alta.
+# Precisa só do segredo CENTRAL_SENHA (para cifrar e para ler o tendencias.json).
+name: Dossiê do dia (sem IA)
+
+on:
+  schedule:
+    - cron: "30 10 * * 1-5"   # 7h30 em Brasília, de segunda a sexta
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dossie
+  cancel-in-progress: false
+
+jobs:
+  dossie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instala a cifra
+        run: pip install --quiet cryptography
+
+      - name: Coleta e grava o dossiê cifrado
+        working-directory: ferramentas
+        env:
+          CENTRAL_SENHA: ${{ secrets.CENTRAL_SENHA }}
+        run: python dossie.py
+
+      - name: Publica o dossiê cifrado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp dossie.json "$RUNNER_TEMP/dossie.novo"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/dossie.novo" dossie.json
+            git add -f dossie.json
+            if git diff --cached --quiet; then echo "Nada mudou"; exit 0; fi
+            git commit -q -m "Dossiê do dia"
+            git push origin main && exit 0
+            echo "push falhou, tentando de novo"
+            sleep $((i*5))
+          done
+          exit 1
