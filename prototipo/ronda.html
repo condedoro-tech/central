@@ -193,8 +193,8 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     "prioridade \"alta\"/\"media\"/\"baixa\". Em alta e média, preencha porque, concorrencia (com o código ref) e apurar; em baixa, só o resumo.",
     "Régua do \"apurar\" (sugestão ruim é pior que nenhuma): É PROIBIDO o óbvio que a redação já faria (\"repercutir\", \"ouvir o outro lado\", \"confirmar com o clube\"). Cada item é um desdobramento CONCRETO. Varra os ângulos e traga só os que rendem: Dinheiro (quanto, que caixa, que cláusula); Mercado (quem lucra/perde); Número (dado que vira pauta); Tribunal/Regra (STJD, CBF, cláusula); História (já aconteceu, como foi); Gente (jogador, torcida, dirigente); Impacto (escalação, título, reta final); Risco (crise, punição).",
     "Em alta e média, inclua também \"porque\" (1 linha: o fato novo), \"titulos\" (2 a 3 títulos prontos de até 75 caracteres, sem clickbait; se houver aspa forte, use-a) e \"formatos\" (1 a 3 oportunidades além do texto: flash/carrossel quando há lista, número ou regra nova; vídeo autoral quando há história ou bastidor; coluna; programa — só as que rendem).",
-    "Responda APENAS JSON válido, sem comentário:",
-    '{"clubes":[{"clube":"","prioridade":"","novidade":true,"titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"outros":[{"tema":"","prioridade":"","titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"placar":""}'
+    "Responda SOMENTE com um objeto JSON válido, começando com { e terminando com }, sem ``` e sem nenhum texto antes ou depois, neste formato:",
+    '{"clubes":[{"clube":"","prioridade":"","novidade":true,"titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"outros":[{"tema":"","prioridade":"","titulo":"","resumo":"","porque":"","concorrencia":[{"veiculo":"","ref":"","oque":""}],"uolDeu":false,"uolRef":"","apurar":[""],"titulos":[""],"formatos":[""]}],"placar":"uma linha: onde o UOL foi bem e onde ficou atrás"}'
   ].join("\n");
 
   var SIS_ALTA = [
@@ -204,7 +204,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     "\"por_que\" (1 frase até 20 palavras citando os sinais; se o assunto tiver só busca OU só imprensa, comece com \"Sinal fraco:\");",
     "\"correr_atras\" (2 a 4 desdobramentos CONCRETOS que a redação deve perseguir hoje — cada um uma pauta de verdade).",
     "Régua (vale ouro): É PROIBIDO o óbvio — nada de \"confirmar com o clube\", \"acompanhar\", \"ouvir o outro lado\". Puxe ângulos que rendem, nomeando: Dinheiro, Mercado, Número, Tribunal/Regra, História, Gente, Impacto, Risco.",
-    "Responda APENAS JSON válido: {\"cards\":[{\"i\":0,\"titulo\":\"\",\"por_que\":\"\",\"correr_atras\":[\"\"]}]}"
+    "Responda SOMENTE com um objeto JSON válido, começando com { e terminando com }, sem ``` e sem nenhum texto antes ou depois, neste formato: {\"cards\":[{\"i\":0,\"titulo\":\"\",\"por_que\":\"\",\"correr_atras\":[\"\"]}]}"
   ].join("\n");
 
   // ---------- helpers ----------
@@ -380,6 +380,18 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   }
   function setBusy(b){rodando=b;btnR.disabled=b;btnA.disabled=b;}
 
+  async function pedirJson(prompt, m){
+    var opts={model:m.id, modelTier:m.tier, signal:ctl.signal};
+    try{ return await sampleFn.json(prompt, opts); }
+    catch(e){
+      if(e && (e.code==="invalid_json" || e.code==="upstream_error" || e.code==="empty_completion")){
+        // Haiku às vezes corta/bagunça; tenta mais uma vez, com instrução firme
+        return await sampleFn.json(prompt+"\n\nIMPORTANTE: responda SOMENTE o JSON pedido, começando com { e terminando com }, sem ``` e sem nenhum texto antes ou depois.", opts);
+      }
+      throw e;
+    }
+  }
+
   async function gerar(kind){
     if(!sampleFn || rodando) return;
     setBusy(true); saida.innerHTML=""; toolbar.hidden=true; copiadoEl.textContent=""; lastText="";
@@ -391,13 +403,14 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
       if(kind==="ronda"){
         prompt = SIS_RONDA + "\n\nDossiê:\n" + D.dossie + "\n\nResponda só o JSON pedido.";
       }else{
-        var compact = D.emalta.assuntos.map(function(a,i){
+        var compact = (D.emalta.assuntos||[]).map(function(a,i){
           return {i:i, entidade:a.entidade, temperatura:a.temperatura,
-                  sinais:a.sinais, manchetes:a.manchetes.map(function(m){return m.veiculo+": "+m.titulo})};
+                  sinais:{busca:(a.sinais&&a.sinais.busca&&a.sinais.busca.presente)?"sim":"não", imprensa:(a.sinais&&a.sinais.imprensa&&a.sinais.imprensa.veiculos)||0},
+                  manchetes:(a.manchetes||[]).slice(0,3).map(function(m){return m.veiculo+": "+m.titulo})};
         });
         prompt = SIS_ALTA + "\n\nAssuntos:\n" + JSON.stringify(compact) + "\n\nResponda só o JSON pedido.";
       }
-      r = await sampleFn.json(prompt, {model:m.id, modelTier:m.tier, signal:ctl.signal});
+      r = await pedirJson(prompt, m);
       if(kind==="ronda"){ renderRonda(r); lastText=txtRonda(r, m.nome); }
       else { renderAlta(r.cards||[]); var porI={}; (r.cards||[]).forEach(function(c){porI[c.i]=c}); lastText=txtAlta(D.emalta.assuntos, porI, m.nome); }
       viewing="personal";
