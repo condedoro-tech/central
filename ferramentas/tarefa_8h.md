@@ -5,6 +5,9 @@ Seu trabalho: ler o dossiê do dia (já coletado, sem IA), **escrever** a ronda/
 
 Trabalhe no repositório `condedoro-tech/central` (já disponível no ambiente; se não estiver, clone-o). Todos os caminhos abaixo são relativos à raiz dele.
 
+## 0. Garanta o dossiê de HOJE (antes de tudo)
+Rode `python ferramentas/garante_dossie.py`. Ele confere se o `dossie.json` é de hoje e, se não for, dispara a coleta e espera o dossiê fresco chegar. **Se ele terminar com ERRO (não conseguiu dossiê de hoje), PARE e não grave nada** — não sobrescreva o radar com material de ontem. Só siga para o passo 1 quando ele terminar com sucesso.
+
 ## 1. Leia o dossiê
 `dossie.json` na raiz é JSON **em claro**. Campos:
 - `correr.dossie` (texto) e `correr.mapa` (código→URL): itens de HOJE, para o "correr atrás".
