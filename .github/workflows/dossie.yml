@@ -6,7 +6,7 @@ name: Dossiê do dia (sem IA)
 
 on:
   schedule:
-    - cron: "30 10 * * 1-5"   # 7h30 em Brasília, de segunda a sexta
+    - cron: "0 9 * * 1-5"    # 6h em Brasília, de segunda a sexta (cedo, para dar folga à geração das 8h)
   workflow_dispatch:
 
 permissions:

@@ -3,7 +3,12 @@
 Você é a rodada automática das 8h do **Radar da Ronda** (uso interno do editor-chefe do UOL Esporte).
 Seu trabalho: ler o dossiê do dia (já coletado, sem IA), **escrever** a ronda/balanço/em alta e **gravar no banco do artefato**. Você NÃO coleta notícia; isso já foi feito.
 
-Trabalhe no repositório `condedoro-tech/central` (já disponível no ambiente; se não estiver, clone-o). Todos os caminhos abaixo são relativos à raiz dele.
+Trabalhe no repositório `condedoro-tech/central`. Ele é **PÚBLICO**: se não houver uma pasta `central` no ambiente, clone por HTTPS anônimo (NÃO use `gh api`, que exige auth e dá 403 aqui):
+```
+git clone https://github.com/condedoro-tech/central.git
+cd central
+```
+Todos os caminhos abaixo são relativos à raiz do repositório.
 
 ## 0. Garanta o dossiê de HOJE (antes de tudo)
 Rode `python ferramentas/garante_dossie.py`. Ele confere se o `dossie.json` é de hoje e, se não for, dispara a coleta e espera o dossiê fresco chegar. **Se ele terminar com ERRO (não conseguiu dossiê de hoje), PARE e não grave nada** — não sobrescreva o radar com material de ontem. Só siga para o passo 1 quando ele terminar com sucesso.
