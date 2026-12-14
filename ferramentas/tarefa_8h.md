@@ -18,8 +18,9 @@ Rode `python ferramentas/garante_dossie.py`. Ele confere se o `dossie.json` é d
 - `correr.dossie` (texto) e `correr.mapa` (código→URL): itens de HOJE, para o "correr atrás".
 - `balanco`: lista `[{data, dossie, mapa}]`, para o "balanço UOL × concorrência".
 - `emalta.assuntos`: assuntos em alta já com os SINAIS (busca/imprensa/UOL/manchetes), **sem texto**.
+- `mercado.dossie` (texto) e `mercado.mapa` (código→URL): notícias de transferência/interesse, em dois blocos — `### MERCADO NACIONAL ###` e `### MERCADO INTERNACIONAL (brasileiros no exterior + grandes nomes) ###`. Os códigos aqui são `m1`, `m2`…
 
-No dossiê, cada item termina com um **código** (ex.: `r42`). O bloco "NOSSO VEÍCULO — UOL" é o UOL; os outros são concorrência.
+No dossiê, cada item termina com um **código** (ex.: `r42`, ou `m5` no bloco de mercado). O bloco "NOSSO VEÍCULO — UOL" é o UOL; os outros são concorrência.
 
 ## 2. Método
 Leia `ferramentas/editor.py` e siga como método o conteúdo de `SISTEMA_CORRER` (para o correr atrás) e `SISTEMA_BALANCO` (para o balanço). Em resumo:
@@ -34,12 +35,14 @@ Leia `ferramentas/editor.py` e siga como método o conteúdo de `SISTEMA_CORRER`
   6 a 10 assuntos por dia. Cada assunto: `{titulo, resumo, veredito, comentario, uolDeu, uolRef, concorrentes:[{veiculo,ref}]}`. `veredito` ∈ "UOL liderou" | "UOL em linha" | "UOL atrás" | "Furo da concorrência".
 - `emalta_raw.json` = `{"modelo":"...","drop":[índices que NÃO são esporte brasileiro relevante],"cards":[{"i":<índice do assunto>,"titulo":"","por_que":"","correr_atras":["",...]}]}`.
   Para cada assunto de esporte: `titulo` até 12 palavras; `por_que` 1 frase citando os sinais (se tiver só busca OU só imprensa, comece com "Sinal fraco:"); `correr_atras` 2 a 4 desdobramentos concretos. **Descarte** (em `drop`) o que não for esporte (ex.: celebridades fora do esporte).
+- `mercado_raw.json` = `{"modelo":"...","nacional":[...],"internacional":[...]}`, do bloco de mercado do dossiê (use os códigos `m..`).
+  Até 6 itens por bloco, os mais relevantes. Cada item: `{titulo, jogador, clubes, situacao, resumo, apurar:[...], concorrencia:[{veiculo,ref,oque}], uolDeu, uolRef}`. `situacao` ∈ "especulação" | "interesse" | "negocia" | "encaminhado" | "oficial". `clubes` = quem está envolvido (ex.: "do Santos para o Monterrey"). `apurar` = 1 a 3 desdobramentos concretos (mesma régua: proibido o óbvio). O bloco **internacional** foca brasileiros no exterior e grandes nomes internacionais. Se um bloco não tiver notícia real de mercado hoje, deixe a lista vazia.
 
 ## 4. Expanda (código→URL) e ajuste o schema
 ```
-python ferramentas/expandir_8h.py ronda_raw.json balanco_raw.json emalta_raw.json final
+python ferramentas/expandir_8h.py ronda_raw.json balanco_raw.json emalta_raw.json mercado_raw.json final
 ```
-Isso gera `final/dia_ronda.json`, `final/dia_balanco.json`, `final/dia_emalta.json` com as URLs reais e o schema certo.
+Isso gera `final/dia_ronda.json`, `final/dia_balanco.json`, `final/dia_emalta.json`, `final/dia_mercado.json` (e os dois `dia_dossie*`) com as URLs reais e o schema certo.
 
 ## 5. Grave no banco do artefato
 Artefato: `https://claude.ai/artifact/LHxrYJSYHuzLmGsnMUQsfF`. Com a ferramenta de banco do artefato (ArtifactData), para cada doc: faça um `get` para pegar o `version` atual (se existir) e then um `set` com `if_version` (omita `if_version` só se o doc não existir):
@@ -48,6 +51,7 @@ Artefato: `https://claude.ai/artifact/LHxrYJSYHuzLmGsnMUQsfF`. Com a ferramenta 
 - `set` coleção `dia`, doc `emalta`, a partir de `final/dia_emalta.json`.
 - `set` coleção `dia`, doc `dossie`, a partir de `final/dia_dossie.json` (material para os botões pessoais).
 - `set` coleção `dia`, doc `dossie_mapa`, a partir de `final/dia_dossie_mapa.json` (mapa de links; doc à parte por causa do tamanho).
+- `set` coleção `dia`, doc `mercado`, a partir de `final/dia_mercado.json` (mercado da bola, nacional + internacional).
 
 ## 6. Pare
 Não publique nada, não faça commit, não mexa em mais nada. Se algum passo falhar, relate o erro e pare — não deixe o banco pela metade (prefira gravar os três juntos, em lote, quando possível).

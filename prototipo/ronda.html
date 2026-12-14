@@ -243,6 +243,43 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     if(conc) h+='<div class="rot">A concorrência deu</div><div class="conc">'+conc+'</div>';
     return h+'</div>';
   }
+  function sitChip(s){
+    s=(s||"").toLowerCase();
+    if(s.indexOf("oficial")>=0) return "c-ok";
+    if(s.indexOf("encaminh")>=0) return "c-media";
+    if(s.indexOf("negoc")>=0) return "c-az";
+    return "c-baixa";
+  }
+  function cardMercado(it){
+    var h='<div class="card">'+(it.situacao?'<span class="chip '+sitChip(it.situacao)+'">'+esc(it.situacao)+'</span>':'');
+    if(it.titulo) h+='<h3>'+esc(scrub(it.titulo))+'</h3>';
+    var meta=[it.jogador,it.clubes].filter(Boolean).map(function(x){return esc(scrub(x))}).join(" · ");
+    if(meta) h+='<p class="sinais">'+meta+'</p>';
+    if(it.resumo) h+='<p class="resumo">'+esc(scrub(it.resumo))+'</p>';
+    h+=uolRonda(it);
+    if(it.apurar&&it.apurar.length) h+='<div class="rot">Apurar</div><ul class="ap">'+it.apurar.map(function(a){return '<li>'+esc(scrub(a))+'</li>'}).join("")+'</ul>';
+    var conc=concHTML(it.concorrencia);
+    if(conc) h+='<div class="rot">A concorrência deu</div><div class="conc">'+conc+'</div>';
+    return h+'</div>';
+  }
+  function txtMercado(mk){
+    var L=["MERCADO DA BOLA",""];
+    function bloco(tit,arr){
+      if(!arr||!arr.length) return;
+      L.push(tit.toUpperCase());
+      arr.forEach(function(it){
+        L.push("- "+(it.situacao?"["+it.situacao+"] ":"")+scrub(it.titulo||""));
+        var meta=[it.jogador,it.clubes].filter(Boolean).map(scrub).join(" · ");
+        if(meta) L.push("  "+meta);
+        if(it.resumo) L.push("  "+scrub(it.resumo));
+        (it.apurar||[]).forEach(function(a){L.push("    · apurar: "+scrub(a))});
+      });
+      L.push("");
+    }
+    bloco("Nacional", mk.nacional);
+    bloco("Internacional", mk.internacional);
+    return L.join("\n").trim();
+  }
   function renderRonda(r){
     var h="";
     if(r.placar) h+='<div class="placar"><b>Placar do dia:</b> '+esc(scrub(r.placar))+'</div>';
@@ -359,8 +396,8 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
   function modeloSel(){return MODELOS[document.getElementById("modelo").value]||MODELOS.haiku}
 
   var sampleFn=null, rodando=false, ctl=null, lastText="", viewing="baseline";
-  var baseline={ronda:null, balanco:null, emalta:null};
-  function temBaseline(){return !!(baseline.ronda||baseline.balanco||baseline.emalta)}
+  var baseline={ronda:null, balanco:null, emalta:null, mercado:null};
+  function temBaseline(){return !!(baseline.ronda||baseline.balanco||baseline.emalta||baseline.mercado)}
   var btnR=document.getElementById("btnRonda"), btnA=document.getElementById("btnAlta"),
       estado=document.getElementById("estado"), saida=document.getElementById("saida"),
       toolbar=document.getElementById("toolbar"), btnCopiar=document.getElementById("btnCopiar"),
@@ -433,6 +470,15 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
       (rq.clubes||[]).forEach(function(c){h+=cardRonda(c, c.clube||"")});
       if(rq.outros&&rq.outros.length){h+='<div class="secao-tit">Outros assuntos</div>';rq.outros.forEach(function(o){h+=cardRonda(o,o.tema||"")})}
     }
+    if(baseline.mercado){
+      var mk=baseline.mercado; var metaM=[mk.geradoEm,mk.modelo].filter(Boolean).join(" · ");
+      var nac=mk.nacional||[], inte=mk.internacional||[];
+      if(nac.length||inte.length){
+        h+='<div class="secao-tit">Mercado da bola</div>'+(metaM?'<div class="deldia">atualizado '+esc(metaM)+'</div>':'');
+        if(nac.length){h+='<div class="rot" style="margin-top:8px">Nacional</div>';nac.forEach(function(it){h+=cardMercado(it)})}
+        if(inte.length){h+='<div class="rot" style="margin-top:12px">Internacional — brasileiros no exterior e grandes nomes</div>';inte.forEach(function(it){h+=cardMercado(it)})}
+      }
+    }
     if(baseline.balanco){
       (baseline.balanco.dias||[]).forEach(function(dia){
         h+='<div class="secao-tit">Balanço — '+esc(dia.data||"")+' · UOL × concorrência</div>';
@@ -448,6 +494,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
     saida.innerHTML = h || '<div class="vazio">Ainda sem a versão do dia. Gere a sua agora, no modelo que quiser.</div>';
     var L=[];
     if(baseline.ronda) L.push(txtRonda(baseline.ronda, baseline.ronda.modelo||""));
+    if(baseline.mercado) L.push(txtMercado(baseline.mercado));
     if(baseline.balanco) L.push(txtBalanco(baseline.balanco));
     if(baseline.emalta){var porI={};(baseline.emalta.assuntos||[]).forEach(function(a,i){porI[i]={titulo:a.titulo,por_que:a.por_que,correr_atras:a.correr_atras}});L.push(txtAlta(baseline.emalta.assuntos,porI,baseline.emalta.modelo||""))}
     lastText=L.join("\n\n"); toolbar.hidden=!lastText;
@@ -466,6 +513,7 @@ ul.ap{margin:3px 0 0;padding-left:18px}ul.ap li{font-size:.9rem;margin-bottom:4p
         db.doc("dia/ronda").onSnapshot(function(s){ baseline.ronda=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
         db.doc("dia/balanco").onSnapshot(function(s){ baseline.balanco=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
         db.doc("dia/emalta").onSnapshot(function(s){ baseline.emalta=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
+        db.doc("dia/mercado").onSnapshot(function(s){ baseline.mercado=s.exists?s.data():null; if(viewing==="baseline") renderBaseline(); }, function(){});
         // material do dia para os botões pessoais (substitui o exemplo embutido)
         db.doc("dia/dossie").get().then(function(s){ if(s&&s.exists){var v=s.data(); if(v.dossie)D.dossie=v.dossie; if(v.emalta)D.emalta={assuntos:v.emalta};} }).catch(function(){});
         db.doc("dia/dossie_mapa").get().then(function(s){ if(s&&s.exists){var v=s.data(); if(v.mapa)mapa=v.mapa;} }).catch(function(){});
