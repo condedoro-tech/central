@@ -1,7 +1,7 @@
 # Tarefa das 8h — montar a ronda, o balanço e o em alta do dia
 
-Você é a rodada automática das 8h do **Radar da Ronda** (uso interno do editor-chefe do UOL Esporte).
-Seu trabalho: ler o dossiê do dia (já coletado, sem IA), **escrever** a ronda/balanço/em alta e **gravar no banco do artefato**. Você NÃO coleta notícia; isso já foi feito.
+Você é a rodada automática das 8h da ronda do UOL Esporte (uso interno do editor-chefe). O resultado alimenta a aba Radar da **grande planilha (AGP)**.
+Seu trabalho: ler o dossiê do dia (já coletado, sem IA), **escrever** a ronda/balanço/em alta/mercado e **gravar no banco da AGP**. Você NÃO coleta notícia; isso já foi feito.
 
 Trabalhe no repositório `condedoro-tech/central`. Ele é **PÚBLICO**: se não houver uma pasta `central` no ambiente, clone por HTTPS anônimo (NÃO use `gh api`, que exige auth e dá 403 aqui):
 ```
@@ -44,14 +44,16 @@ python ferramentas/expandir_8h.py ronda_raw.json balanco_raw.json emalta_raw.jso
 ```
 Isso gera `final/dia_ronda.json`, `final/dia_balanco.json`, `final/dia_emalta.json`, `final/dia_mercado.json` (e os dois `dia_dossie*`) com as URLs reais e o schema certo.
 
-## 5. Grave no banco do artefato
-Artefato: `https://claude.ai/artifact/LHxrYJSYHuzLmGsnMUQsfF`. Com a ferramenta de banco do artefato (ArtifactData), para cada doc: faça um `get` para pegar o `version` atual (se existir) e then um `set` com `if_version` (omita `if_version` só se o doc não existir):
-- `set` coleção `dia`, doc `ronda`, a partir de `final/dia_ronda.json`.
-- `set` coleção `dia`, doc `balanco`, a partir de `final/dia_balanco.json`.
-- `set` coleção `dia`, doc `emalta`, a partir de `final/dia_emalta.json`.
-- `set` coleção `dia`, doc `dossie`, a partir de `final/dia_dossie.json` (material para os botões pessoais).
-- `set` coleção `dia`, doc `dossie_mapa`, a partir de `final/dia_dossie_mapa.json` (mapa de links; doc à parte por causa do tamanho).
-- `set` coleção `dia`, doc `mercado`, a partir de `final/dia_mercado.json` (mercado da bola, nacional + internacional).
+## 5. Grave no banco da AGP (coleção `radar`)
+Artefato: `https://claude.ai/artifact/BtdyyzrFmxrqnykj6ee7RZ` (a "grande planilha" / AGP). A aba Radar da AGP lê estes seis documentos. Com a ferramenta de banco do artefato (ArtifactData), para cada doc: faça um `get` para pegar o `version` atual (se existir) e depois um `set` com `if_version` (omita `if_version` só se o doc não existir). Prefira gravar os seis juntos, num único `batch`:
+- `set` coleção `radar`, doc `ronda`, a partir de `final/dia_ronda.json`.
+- `set` coleção `radar`, doc `balanco`, a partir de `final/dia_balanco.json`.
+- `set` coleção `radar`, doc `emalta`, a partir de `final/dia_emalta.json`.
+- `set` coleção `radar`, doc `mercado`, a partir de `final/dia_mercado.json` (mercado da bola, nacional + internacional).
+- `set` coleção `radar`, doc `dossie`, a partir de `final/dia_dossie.json` (material para os botões pessoais).
+- `set` coleção `radar`, doc `dossie_mapa`, a partir de `final/dia_dossie_mapa.json` (mapa de links; doc à parte por causa do tamanho).
+
+Não grave em nenhuma outra coleção da AGP, não grave no artefato antigo "Radar da Ronda" (aposentado) e não publique a página.
 
 ## 6. Pare
-Não publique nada, não faça commit, não mexa em mais nada. Se algum passo falhar, relate o erro e pare — não deixe o banco pela metade (prefira gravar os três juntos, em lote, quando possível).
+Não publique nada, não faça commit, não mexa em mais nada. Se algum passo falhar, relate o erro e pare — não deixe o banco pela metade (prefira gravar os seis juntos, em lote).
